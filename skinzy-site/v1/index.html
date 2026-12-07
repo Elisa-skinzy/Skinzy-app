@@ -1,0 +1,2224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skinzy — Skin Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--cream:#F9F4EE;--blush:#E8C4B0;--rose:#C97B5A;--deep:#2C1A0E;--bark:#7A4F35;--sage:#8A9E82;--gold:#C8A96E;--mint:#B8D4B0}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--deep);min-height:100vh;overflow-x:hidden}
+
+/* ── Soft radial glow background ── */
+#glow-canvas{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:1}
+
+/* ── HERO full-screen ── */
+.hero{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#FBF5EF 0%,#F4E8DA 45%,#EDD8C4 75%,#F6EDE4 100%);transition:opacity .9s cubic-bezier(.4,0,.2,1),transform .9s cubic-bezier(.4,0,.2,1)}
+.hero.exit{opacity:0;transform:scale(1.05);pointer-events:none}
+.hero-inner{text-align:center;padding:32px 28px;max-width:500px;width:100%}
+.hero-logo{display:block;margin:0 auto 24px;width:260px;height:auto;animation:logoReveal 2s cubic-bezier(.25,.8,.25,1) both}
+@media(max-width:480px){.hero-logo{width:160px;}.lang-bar{top:10px;right:10px;}}
+  @keyframes logoReveal{0%{opacity:0;transform:translateY(20px) scale(.94)}60%{opacity:1;transform:translateY(-4px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)}}
+.hero-tagline{font-family:'Cormorant Garamond',serif;font-size:52px;font-weight:300;line-height:1.05;color:var(--deep);margin-bottom:16px;animation:fadeUp .9s .4s ease both;opacity:0;animation-fill-mode:both}
+.hero-tagline strong{font-style:italic;font-weight:600;color:var(--rose)}
+.hero-sub{font-size:14px;color:var(--bark);font-weight:300;line-height:1.75;max-width:380px;margin:0 auto 36px;animation:fadeUp .9s .6s ease both;opacity:0;animation-fill-mode:both}
+.hero-steps{display:flex;justify-content:center;gap:32px;margin-bottom:42px;animation:fadeUp .9s .75s ease both;opacity:0;animation-fill-mode:both}
+.hero-step{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;color:var(--bark);font-weight:300;letter-spacing:.06em;text-transform:uppercase}
+.hero-step-num{width:32px;height:32px;border-radius:50%;background:rgba(201,123,90,.1);border:1.5px solid rgba(201,123,90,.3);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:16px;color:var(--rose);font-weight:600}
+.btn-start{display:inline-block;padding:17px 56px;background:linear-gradient(135deg,var(--rose),var(--bark));color:white;border:none;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;letter-spacing:.06em;transition:all .3s;box-shadow:0 8px 32px rgba(201,123,90,.38);animation:fadeUp .9s .9s ease both;opacity:0;animation-fill-mode:both}
+.btn-start:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(201,123,90,.48)}
+.hero-disclaimer{font-size:8px;color:rgba(122,79,53,.5);font-weight:300;max-width:280px;margin:18px auto 0;line-height:1.5;font-style:italic;text-align:center;animation:fadeUp .9s 1.05s ease both;opacity:0;animation-fill-mode:both}
+
+/* ── Container & lang bar ── */
+.container{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:28px 24px 80px}
+.lang-bar{display:flex;justify-content:flex-end;margin-bottom:20px}
+.lang-toggle{display:flex;background:rgba(255,255,255,.65);border:1px solid rgba(122,79,53,.2);border-radius:50px;padding:3px;gap:2px}
+.lang-btn{padding:6px 18px;border-radius:50px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;letter-spacing:.06em;background:transparent;color:var(--bark);transition:all .2s}
+.lang-btn.active{background:linear-gradient(135deg,var(--rose),var(--bark));color:white}
+
+/* ── Quiz header (compact, shown after hero) ── */
+.quiz-header{text-align:center;margin-bottom:32px;display:none}
+.quiz-logo{display:block;margin:0 auto 0;width:200px;height:auto;opacity:.9}
+
+/* ── Face silhouette progress ── */
+.face-progress-wrap{margin-bottom:28px}
+.progress-right{width:100%}
+.progress-right{flex:1}
+.section-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:20px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.section-pill.s1{background:rgba(201,123,90,.12);color:var(--rose);border:1px solid rgba(201,123,90,.25)}
+.section-pill.s2{background:rgba(138,158,130,.12);color:var(--sage);border:1px solid rgba(138,158,130,.3)}
+.progress-meta{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bark);margin-bottom:8px;font-weight:500}
+.progress-bar{height:2px;background:rgba(122,79,53,.15);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.fill-s1{background:linear-gradient(90deg,var(--rose),var(--gold))}
+.fill-s2{background:linear-gradient(90deg,var(--sage),var(--gold))}
+
+/* ── Fun fact ── */
+.fun-fact{background:linear-gradient(135deg,rgba(200,169,110,.12),rgba(138,158,130,.1));border:1px solid rgba(200,169,110,.25);border-radius:14px;padding:14px 18px;margin-bottom:18px;display:flex;gap:12px;align-items:flex-start}
+.fun-fact-icon{font-size:20px;flex-shrink:0;margin-top:1px}
+.fun-fact-text{font-size:12px;color:var(--bark);line-height:1.65;font-weight:300}
+.fun-fact-text strong{color:var(--deep);font-weight:500}
+
+/* ── Question card ── */
+.question-card{background:rgba(255,255,255,.75);backdrop-filter:blur(14px);border:1px solid rgba(232,196,176,.4);border-radius:20px;padding:38px 34px;margin-bottom:24px;box-shadow:0 4px 40px rgba(44,26,14,.07)}
+.q-number{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--rose);font-weight:500;margin-bottom:14px}
+.q-text{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:400;line-height:1.35;margin-bottom:28px}
+
+/* skin map hint */
+
+
+/* ── Options ── */
+.options{display:flex;flex-direction:column;gap:10px}
+.option{display:flex;align-items:center;gap:14px;padding:14px 18px;border:1.5px solid rgba(122,79,53,.2);border-radius:12px;cursor:pointer;transition:all .18s cubic-bezier(.25,.8,.25,1);background:rgba(249,244,238,.5);font-size:14px;user-select:none}
+.option:hover{border-color:var(--rose);background:rgba(232,196,176,.2);transform:scale(1.025)}
+.option:active{transform:scale(.97)}
+.option.selected{border-color:var(--rose);background:linear-gradient(135deg,rgba(201,123,90,.13),rgba(232,196,176,.24));transform:scale(1.015)}
+.option-dot{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(122,79,53,.3);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .18s}
+.option.selected .option-dot{background:var(--rose);border-color:var(--rose)}
+.option.selected .option-dot::after{content:'';width:6px;height:6px;background:white;border-radius:50%}
+.option-emoji{font-size:18px;flex-shrink:0}
+
+/* ── Slide animations ── */
+@keyframes slideRight{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideLeft{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:translateX(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.slide-fwd{animation:slideRight .32s cubic-bezier(.25,.8,.25,1) both}
+.slide-back{animation:slideLeft .32s cubic-bezier(.25,.8,.25,1) both}
+
+/* ── Section break ── */
+.section-break{display:none;text-align:center;padding:32px 0 24px;animation:fadeUp .7s ease both}
+.section-break.show{display:block}
+.sb-badge{display:inline-block;padding:6px 18px;border-radius:20px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;margin-bottom:20px;background:rgba(201,123,90,.12);color:var(--rose);border:1px solid rgba(201,123,90,.25)}
+.sb-icon{font-size:48px;margin-bottom:18px;display:block}
+.sb-title{font-family:'Cormorant Garamond',serif;font-size:32px;font-weight:300;line-height:1.25;margin-bottom:12px}
+.sb-title em{font-style:italic;color:var(--rose)}
+.sb-desc{font-size:14px;color:var(--bark);font-weight:300;line-height:1.7;max-width:400px;margin:0 auto 28px}
+.sb-checklist{display:flex;flex-direction:column;gap:8px;max-width:340px;margin:0 auto 32px;text-align:left}
+.sb-check{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--bark);font-weight:300}
+.sb-check::before{content:'✓';color:var(--rose);font-weight:600;font-size:14px;flex-shrink:0}
+.btn-next-section{display:inline-block;padding:15px 40px;background:linear-gradient(135deg,var(--sage),#5a7a54);color:white;border:none;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500;cursor:pointer;letter-spacing:.04em;transition:all .25s;box-shadow:0 6px 24px rgba(138,158,130,.35)}
+.btn-next-section:hover{transform:translateY(-2px);box-shadow:0 10px 32px rgba(138,158,130,.45)}
+
+/* ── Depth cards ── */
+.depth-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.depth-card{border:1.5px solid rgba(122,79,53,.2);border-radius:16px;padding:22px 16px;cursor:pointer;transition:all .22s;background:rgba(249,244,238,.5);text-align:center}
+.depth-card:hover{border-color:var(--rose);transform:translateY(-2px)}
+.depth-card.selected{border-color:var(--rose);background:linear-gradient(135deg,rgba(201,123,90,.12),rgba(232,196,176,.2))}
+.depth-icon{font-size:30px;margin-bottom:10px}
+.depth-title{font-family:'Cormorant Garamond',serif;font-size:19px;font-weight:600;margin-bottom:6px}
+.depth-desc{font-size:12px;color:var(--bark);font-weight:300;line-height:1.5}
+.depth-steps{margin-top:10px;font-size:11px;color:var(--rose);font-weight:500}
+
+/* ── Textarea ── */
+.routine-textarea-wrap{margin-top:16px}
+.routine-label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--bark);font-weight:500;margin-bottom:8px;display:block}
+.routine-textarea,.freetext-area{width:100%;padding:14px 16px;border:1.5px solid rgba(122,79,53,.2);border-radius:12px;background:rgba(249,244,238,.6);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:300;color:var(--deep);resize:vertical;outline:none;line-height:1.6;transition:border-color .2s}
+.routine-textarea{min-height:100px}.freetext-area{min-height:120px}
+.routine-textarea::placeholder,.freetext-area::placeholder{color:rgba(122,79,53,.4);font-style:italic}
+.routine-textarea:focus,.freetext-area:focus{border-color:var(--rose)}
+.char-count{text-align:right;font-size:11px;color:rgba(122,79,53,.4);margin-top:6px}
+.freetext-wrap{display:flex;flex-direction:column;gap:10px}
+.freetext-skip{align-self:flex-end;background:none;border:none;color:var(--bark);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;opacity:.6;transition:opacity .2s}
+.freetext-skip:hover{opacity:1}
+
+/* ── Back button ── */
+.btn-back{padding:10px 20px;background:transparent;border:1.5px solid rgba(122,79,53,.25);border-radius:50px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--bark);cursor:pointer;transition:all .2s;display:none;margin-bottom:4px}
+.btn-back.visible{display:inline-flex;align-items:center;gap:6px}
+.btn-back:hover{border-color:var(--rose);color:var(--rose)}
+
+/* ── RESULTS ── */
+.results{display:none}
+.hide{display:none!important}
+
+/* Persona card — editorial */
+.persona-card{background:linear-gradient(135deg,#2C1A0E,#5C3420);border-radius:20px;padding:22px 24px;margin-bottom:16px;position:relative;overflow:hidden;color:white}
+.persona-card::before{content:'';position:absolute;top:-80px;right:-80px;width:280px;height:280px;background:radial-gradient(circle,rgba(200,169,110,.2),transparent 65%);border-radius:50%}
+.persona-card::after{content:'';position:absolute;bottom:-50px;left:-50px;width:180px;height:180px;background:radial-gradient(circle,rgba(201,123,90,.15),transparent 65%);border-radius:50%}
+.persona-eyebrow{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:rgba(200,169,110,.8);margin-bottom:10px;font-weight:500;position:relative;z-index:1}
+.persona-name{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:300;line-height:1.05;margin-bottom:8px;position:relative;z-index:1}
+.persona-name em{font-style:italic;color:var(--gold)}
+.persona-desc{font-size:12px;line-height:1.6;color:rgba(255,255,255,.65);font-weight:300;max-width:460px;position:relative;z-index:1;margin-bottom:12px}
+.persona-emoji-badge{position:absolute;top:28px;right:32px;font-size:64px;opacity:.25;z-index:0;line-height:1}
+.persona-share{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--deep);cursor:pointer;border:none;background:linear-gradient(135deg,var(--gold),var(--blush));font-family:'DM Sans',sans-serif;font-weight:500;padding:10px 22px;border-radius:50px;letter-spacing:.04em;transition:all .2s;position:relative;z-index:1;box-shadow:0 4px 16px rgba(200,169,110,.3)}
+.persona-share:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(200,169,110,.45)}
+
+/* Skin profile card */
+.skin-profile{background:linear-gradient(135deg,var(--deep),#4A2810);border-radius:20px;padding:22px 24px;color:white;margin-bottom:20px;position:relative;overflow:hidden}
+.skin-profile::before{content:'';position:absolute;top:-60px;right:-60px;width:240px;height:240px;background:radial-gradient(circle,rgba(232,196,176,.15),transparent 65%);border-radius:50%}
+.profile-label{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:rgba(232,196,176,.6);margin-bottom:10px;font-weight:500}
+.profile-type{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:300;line-height:1.05;margin-bottom:10px;position:relative;z-index:1}
+.profile-type em{color:var(--gold);font-style:italic}
+.profile-desc{font-size:12px;line-height:1.6;color:rgba(255,255,255,.65);font-weight:300;max-width:480px;position:relative;z-index:1;margin-bottom:12px}
+.profile-tags{display:flex;flex-wrap:wrap;gap:6px;position:relative;z-index:1;margin-bottom:10px}
+.tag{padding:5px 13px;border-radius:20px;font-size:11px;background:rgba(255,255,255,.12);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.18);font-weight:400}
+.profile-badges{display:flex;flex-wrap:wrap;gap:6px;position:relative;z-index:1}
+.pbadge{padding:5px 13px;border-radius:20px;font-size:11px;font-weight:500;letter-spacing:.04em}
+.pbadge.routine{background:rgba(138,158,130,.25);color:var(--mint);border:1px solid rgba(138,158,130,.3)}
+.pbadge.budget{background:rgba(200,169,110,.2);color:var(--gold);border:1px solid rgba(200,169,110,.3)}
+.pbadge.season{background:rgba(255,255,255,.12);color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.18)}
+
+/* Radar chart */
+.radar-wrap{background:rgba(255,255,255,.72);border:1px solid rgba(232,196,176,.35);border-radius:20px;padding:28px 26px;margin-bottom:24px;box-shadow:0 2px 20px rgba(44,26,14,.05)}
+.radar-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--deep);margin-bottom:4px}
+.radar-sub{font-size:12px;color:var(--bark);font-weight:300;margin-bottom:22px}
+.radar-inner{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.radar-legend{flex:1;min-width:140px;display:flex;flex-direction:column;gap:10px}
+.radar-legend-row{display:flex;flex-direction:column;gap:4px}
+.radar-legend-label{display:flex;justify-content:space-between;font-size:11px;color:var(--bark);font-weight:400}
+.radar-legend-track{height:5px;background:rgba(122,79,53,.1);border-radius:3px;overflow:hidden}
+.radar-legend-fill{height:100%;border-radius:3px;transition:width 1.2s cubic-bezier(.25,.8,.25,1)}
+
+/* AM/PM Timeline */
+.ampm-timeline{margin-bottom:20px}
+.timeline-tabs{display:grid;grid-template-columns:1fr 1fr;border-radius:16px;overflow:hidden;border:1.5px solid rgba(122,79,53,.18);box-shadow:0 2px 12px rgba(44,26,14,.05)}
+.tl-tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 12px;background:rgba(249,244,238,.6);cursor:pointer;transition:all .22s;font-family:'DM Sans',sans-serif;border:none;position:relative}
+.tl-tab+.tl-tab{border-left:1.5px solid rgba(122,79,53,.18)}
+.tl-tab.active{background:linear-gradient(135deg,rgba(201,123,90,.12),rgba(232,196,176,.2))}
+.tl-tab-icon{font-size:22px}
+.tl-tab-label{font-size:13px;font-weight:500;color:var(--deep)}
+.tl-tab-desc{font-size:10px;color:var(--bark);opacity:.65;font-weight:300}
+.tl-tab.active::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2.5px;background:linear-gradient(90deg,var(--rose),var(--gold))}
+.tl-tab:last-child.active::after{background:linear-gradient(90deg,var(--sage),var(--gold))}
+
+/* Product cards */
+.products-grid{display:flex;flex-direction:column;gap:12px;margin-bottom:24px}
+.product-card{background:rgba(255,255,255,.78);border-radius:16px;overflow:hidden;cursor:pointer;transition:all .22s;box-shadow:0 2px 14px rgba(44,26,14,.05);border:1px solid rgba(232,196,176,.3)}
+.product-card:hover{box-shadow:0 8px 28px rgba(44,26,14,.1);transform:translateY(-2px)}
+.product-type-bar{height:3.5px;width:100%}
+.product-card-top{display:flex;gap:16px;align-items:center;padding:16px 20px}
+.product-icon{font-size:28px;flex-shrink:0}
+.product-info{flex:1;min-width:0}
+.product-category{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--rose);font-weight:500;margin-bottom:3px}
+.product-name{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:600;color:var(--deep);margin-bottom:4px}
+.product-why{font-size:12px;color:var(--bark);font-weight:300;line-height:1.5;margin-bottom:6px}
+.product-how{font-size:11px;color:var(--sage);font-weight:400;line-height:1.5;margin-bottom:6px;font-style:italic}
+.ingredient-tag{display:inline-block;font-size:10px;padding:3px 9px;background:rgba(138,158,130,.15);color:var(--sage);border-radius:10px;border:1px solid rgba(138,158,130,.3);font-weight:500}
+.product-arrow{font-size:16px;color:var(--rose);transition:transform .2s;flex-shrink:0}
+.product-card.open .product-arrow{transform:rotate(90deg)}
+.examples-drawer{max-height:0;overflow:hidden;transition:max-height .35s cubic-bezier(.4,0,.2,1)}
+.examples-drawer.open{max-height:400px}
+.examples-inner{padding:0 20px 18px}
+.examples-label{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--bark);font-weight:500;margin-bottom:12px;padding-top:4px}
+.example-items{display:flex;flex-direction:column;gap:8px}
+.example-item{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 14px;background:rgba(249,244,238,.7);border-radius:10px;border:1px solid rgba(122,79,53,.1)}
+.example-brand-name{font-size:13px;font-weight:500;color:var(--deep);margin-bottom:2px}
+.example-brand-desc{font-size:11px;color:var(--bark);font-weight:300}
+.example-price{font-size:12px;color:var(--rose);font-weight:500;white-space:nowrap;flex-shrink:0}
+
+/* Product type colour bars */
+.bar-cleanser{background:linear-gradient(90deg,#B8D4B0,#8A9E82)}
+.bar-toner{background:linear-gradient(90deg,#B0D4D0,#5A9E98)}
+.bar-serum{background:linear-gradient(90deg,#E8C4B0,#C97B5A)}
+.bar-moisturiser{background:linear-gradient(90deg,#C4B0E8,#8A5AC9)}
+.bar-spf{background:linear-gradient(90deg,#F8E4A0,#C8A96E)}
+.bar-treatment{background:linear-gradient(90deg,#7A4F35,#2C1A0E)}
+.bar-eye{background:linear-gradient(90deg,#D4C4E8,#A090C8)}
+.bar-mask{background:linear-gradient(90deg,#C4E8D4,#5A9E7A)}
+.bar-oil{background:linear-gradient(90deg,#F0D4A0,#C8903A)}
+.bar-exfoliant{background:linear-gradient(90deg,#E8B0B0,#C95A5A)}
+
+/* Seasonal tip */
+.seasonal-tip{background:linear-gradient(135deg,rgba(200,169,110,.12),rgba(138,158,130,.08));border:1px solid rgba(200,169,110,.28);border-radius:16px;padding:18px 22px;margin-bottom:24px;display:flex;gap:14px;align-items:flex-start}
+.seasonal-tip-icon{font-size:24px;flex-shrink:0}
+.seasonal-tip-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:500;margin-bottom:5px}
+.seasonal-tip-text{font-size:13px;color:var(--bark);font-weight:300;line-height:1.65}
+
+/* Email capture */
+.email-capture{background:linear-gradient(135deg,rgba(201,123,90,.08),rgba(232,196,176,.12));border:1px solid rgba(201,123,90,.2);border-radius:16px;padding:24px 26px;margin-bottom:28px}
+.email-capture-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--deep);margin-bottom:6px}
+.email-capture-sub{font-size:13px;color:var(--bark);font-weight:300;margin-bottom:18px}
+.email-row{display:flex;gap:10px;flex-wrap:wrap}
+.email-input{flex:1;min-width:180px;padding:12px 16px;border:1.5px solid rgba(122,79,53,.2);border-radius:10px;background:rgba(255,255,255,.7);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+.email-input:focus{border-color:var(--rose)}
+.email-btn{padding:12px 22px;background:linear-gradient(135deg,var(--rose),var(--bark));color:white;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+.email-btn:hover{transform:translateY(-1px)}
+.email-success{display:none;font-size:13px;color:var(--sage);margin-top:10px;font-weight:500}
+.email-success.show{display:block}
+
+/* Conflicts */
+.conflicts-box{background:rgba(200,169,110,.08);border:1px solid rgba(200,169,110,.25);border-radius:14px;padding:18px 22px;margin-bottom:24px}
+.conflicts-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:500;margin-bottom:10px}
+.conflict-item{font-size:13px;color:var(--bark);font-weight:300;line-height:1.6;padding:6px 0;border-bottom:1px solid rgba(200,169,110,.15)}
+.conflict-item:last-child{border-bottom:none}
+
+/* Photo upload slide */
+.photo-upload-wrap{display:flex;flex-direction:column;gap:16px}
+.photo-drop-zone{border:2px dashed rgba(201,123,90,.35);border-radius:16px;background:rgba(249,244,238,.6);padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.photo-drop-zone:hover,.photo-drop-zone.drag-over{border-color:var(--rose);background:rgba(201,123,90,.06)}
+.photo-drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.photo-drop-icon{font-size:36px;margin-bottom:10px;display:block}
+.photo-drop-title{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--deep);margin-bottom:4px}
+.photo-drop-sub{font-size:12px;color:var(--bark);font-weight:300}
+.photo-preview-wrap{position:relative;border-radius:14px;overflow:hidden;display:none}
+.photo-preview-wrap.has-photo{display:block}
+.photo-preview-wrap img{width:100%;max-height:240px;object-fit:cover;border-radius:14px;display:block}
+.photo-remove-btn{position:absolute;top:10px;right:10px;background:rgba(44,26,14,.6);color:white;border:none;border-radius:50%;width:30px;height:30px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.photo-note{font-size:12px;color:var(--bark);font-weight:300;line-height:1.6;padding:12px 16px;background:rgba(200,169,110,.08);border:1px solid rgba(200,169,110,.2);border-radius:10px}
+.photo-note strong{font-weight:500;color:var(--deep)}
+.photo-skip-row{display:flex;justify-content:flex-end}
+.photo-skip-btn{background:none;border:none;color:var(--bark);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;opacity:.6;transition:opacity .2s}
+.photo-skip-btn:hover{opacity:1}
+.photo-cont-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--rose),var(--bark));color:white;border:none;border-radius:12px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;margin-top:4px;transition:all .2s;display:none}
+.photo-cont-btn.show{display:block}
+
+/* Section titles */
+.section-title{font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:300;color:var(--deep);margin-bottom:6px}
+.section-sub{font-size:13px;color:var(--bark);font-weight:300;margin-bottom:20px}
+
+/* Chat */
+.chat-box{background:rgba(255,255,255,.72);border:1px solid rgba(232,196,176,.35);border-radius:20px;padding:24px;margin-top:32px;box-shadow:0 2px 20px rgba(44,26,14,.05)}
+.chat-header{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}
+.chat-header-icon{font-size:26px}
+.chat-title{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--deep);margin-bottom:3px}
+.chat-sub{font-size:12px;color:var(--bark);font-weight:300}
+.chat-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chat-suggestion{padding:7px 14px;border:1px solid rgba(122,79,53,.2);border-radius:20px;background:rgba(249,244,238,.7);font-family:'DM Sans',sans-serif;font-size:12px;color:var(--bark);cursor:pointer;transition:all .18s}
+.chat-suggestion:hover{border-color:var(--rose);color:var(--rose)}
+.chat-messages{display:flex;flex-direction:column;gap:10px;max-height:320px;overflow-y:auto;margin-bottom:14px}
+.msg{padding:12px 16px;border-radius:14px;font-size:13px;line-height:1.6;font-weight:300}
+.msg.user{background:linear-gradient(135deg,rgba(201,123,90,.12),rgba(232,196,176,.2));border:1px solid rgba(201,123,90,.2);align-self:flex-end;max-width:85%}
+.msg.ai{background:rgba(255,255,255,.9);border:1px solid rgba(232,196,176,.35);align-self:flex-start;max-width:90%}
+.msg.thinking{opacity:.5;font-style:italic}
+.chat-input-row{display:flex;gap:10px}
+.chat-input{flex:1;padding:12px 16px;border:1.5px solid rgba(122,79,53,.2);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;background:rgba(249,244,238,.7);outline:none;transition:border-color .2s}
+.chat-input:focus{border-color:var(--rose)}
+.chat-send-btn{padding:12px 22px;background:linear-gradient(135deg,var(--rose),var(--bark));color:white;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+
+/* Retake */
+
+.btn-download{display:block;width:100%;padding:16px;margin:24px 0 8px;background:linear-gradient(135deg,var(--rose),var(--clay));color:#2C1A0E;border:none;border-radius:16px;font-size:15px;font-weight:600;letter-spacing:.03em;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(201,123,90,.3);}
+.btn-download:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(201,123,90,.4);}
+.btn-download:active{transform:translateY(0);}
+.btn-retake{display:block;width:100%;padding:15px;border:1.5px solid rgba(122,79,53,.25);border-radius:14px;background:transparent;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--bark);cursor:pointer;transition:all .2s;margin-bottom:28px}
+.btn-retake:hover{border-color:var(--rose);color:var(--rose)}
+
+/* Intro (hidden, kept for setLang compat) */
+.intro{display:none}
+.intro p,.intro-disclaimer{display:none}
+
+.share-sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center;}
+.share-sheet{background:#fdf8f4;border-radius:24px 24px 0 0;padding:24px 20px 40px;width:100%;max-width:480px;}
+.share-sheet-title{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--bark);text-align:center;margin-bottom:20px;font-weight:500;opacity:.7;}
+.share-options{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:20px;}
+.share-option{display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;border:none;background:none;padding:10px 4px;border-radius:16px;transition:background .15s;width:100%;}
+.share-option:active{background:rgba(201,123,90,.1);}
+.share-option-icon{width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;}
+.share-option-label{font-size:11px;color:var(--bark);font-weight:500;letter-spacing:.02em;font-family:'DM Sans',sans-serif;}
+.share-cancel{width:100%;padding:15px;border:none;background:rgba(201,123,90,.12);color:var(--deep);font-size:15px;font-weight:500;border-radius:16px;cursor:pointer;font-family:'DM Sans',sans-serif;letter-spacing:.02em;}
+
+.pdf-preview-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;}
+.pdf-preview-modal{background:#fdf8f4;border-radius:24px;padding:28px 24px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(44,26,14,.25);}
+.pdf-preview-title{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--deep);margin-bottom:4px;font-weight:600;}
+.pdf-preview-sub{font-size:12px;color:var(--bark);margin-bottom:20px;font-weight:300;}
+.pdf-preview-card{background:linear-gradient(135deg,#2C1A0E,#5C3420);border-radius:16px;padding:24px;color:white;margin-bottom:20px;}
+.pdf-preview-card h2{font-family:'Cormorant Garamond',serif;font-size:26px;font-style:italic;color:#c8a96e;margin:0 0 4px;}
+.pdf-preview-card .ppc-label{font-size:9px;letter-spacing:.18em;color:rgba(200,169,110,.55);margin-bottom:12px;}
+.pdf-preview-card .ppc-badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;}
+.pdf-preview-card .ppc-badge{background:rgba(200,169,110,.15);border:1px solid rgba(200,169,110,.25);border-radius:20px;padding:3px 10px;font-size:10px;color:rgba(255,255,255,.75);}
+.pdf-preview-card .ppc-section{margin-bottom:14px;}
+.pdf-preview-card .ppc-section-title{font-size:10px;letter-spacing:.12em;color:rgba(200,169,110,.6);margin-bottom:6px;}
+.pdf-preview-card .ppc-item{font-size:11px;color:rgba(255,255,255,.7);line-height:1.7;padding-left:10px;}
+.pdf-preview-card .ppc-divider{border:none;border-top:1px solid rgba(200,169,110,.2);margin:14px 0;}
+.pdf-preview-card .ppc-desc{font-size:11px;color:rgba(255,255,255,.6);line-height:1.6;font-style:italic;margin-bottom:16px;}
+.pdf-preview-card .ppc-footer{font-size:9px;color:rgba(200,169,110,.4);letter-spacing:.08em;}
+.pdf-preview-actions{display:flex;gap:10px;}
+.pdf-dl-btn{flex:1;padding:14px;background:linear-gradient(135deg,var(--rose),var(--clay));color:#2C1A0E;border:none;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;}
+.pdf-cancel-btn{padding:14px 18px;background:rgba(122,79,53,.1);color:var(--bark);border:none;border-radius:12px;font-size:14px;cursor:pointer;}
+
+
+.consent-wrap{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px;cursor:pointer;}
+.consent-wrap input[type=checkbox]{width:18px;height:18px;min-width:18px;margin-top:2px;accent-color:var(--clay);cursor:pointer;}
+.consent-label{font-size:12px;color:var(--bark);line-height:1.55;font-weight:300;}
+.consent-label a{color:var(--clay);text-decoration:underline;}
+
+
+.cosm-view{display:none;max-width:600px;margin:0 auto;padding:24px 16px 60px;}
+.cosm-header{background:linear-gradient(135deg,#2C1A0E,#5C3420);border-radius:20px;padding:24px;color:white;margin-bottom:20px;}
+.cosm-header-label{font-size:9px;letter-spacing:.18em;color:rgba(200,169,110,.55);margin-bottom:6px;}
+.cosm-header-name{font-family:'Cormorant Garamond',serif;font-size:28px;font-style:italic;color:#c8a96e;margin-bottom:4px;}
+.cosm-header-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.cosm-header-badge{background:rgba(200,169,110,.15);border:1px solid rgba(200,169,110,.25);border-radius:20px;padding:3px 10px;font-size:10px;color:rgba(255,255,255,.7);}
+.cosm-section{background:white;border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 2px 12px rgba(44,26,14,.06);}
+.cosm-section-title{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--bark);font-weight:500;margin-bottom:14px;opacity:.7;}
+.cosm-qa{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid rgba(44,26,14,.06);}
+.cosm-qa:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+.cosm-q{font-size:11px;color:var(--bark);font-weight:400;margin-bottom:3px;opacity:.75;}
+.cosm-a{font-size:14px;color:var(--deep);font-weight:500;}
+.cosm-a em{color:var(--clay);font-style:normal;}
+.cosm-note{font-size:12px;color:var(--bark);font-style:italic;margin-top:4px;opacity:.8;}
+.cosm-prod{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid rgba(44,26,14,.05);}
+.cosm-prod:last-child{border-bottom:none;}
+.cosm-prod-cat{font-size:10px;color:var(--bark);opacity:.7;min-width:100px;}
+.cosm-prod-name{font-size:13px;color:var(--deep);font-weight:500;}
+.cosm-prod-price{font-size:11px;color:var(--clay);margin-top:1px;}
+.cosm-back{display:block;text-align:center;margin-top:20px;font-size:13px;color:var(--bark);opacity:.6;cursor:pointer;text-decoration:underline;}
+
+
+.ppc-item{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);}
+.ppc-item:last-child{border-bottom:none;}
+.ppc-item-cat{font-size:9px;letter-spacing:.12em;color:rgba(200,169,110,.7);text-transform:uppercase;margin-bottom:2px;}
+.ppc-item-name{font-size:13px;font-weight:600;color:white;margin-bottom:2px;}
+.ppc-item-desc{font-size:11px;font-style:italic;color:rgba(255,255,255,.6);margin-bottom:2px;}
+.ppc-item-ing{font-size:10px;color:rgba(200,169,110,.6);margin-bottom:2px;}
+.ppc-item-why{font-size:11px;color:rgba(255,255,255,.55);line-height:1.5;}
+.ppc-item-price{color:#c8a96e;font-weight:500;margin-left:6px;}
+
+
+.ppc-item-ex{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:3px;}
+.ppc-item-brand{font-size:11px;font-weight:600;color:rgba(255,255,255,.8);}
+.ppc-item-examples{margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.07);}
+
+</style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+<canvas id="glow-canvas"></canvas>
+
+<!-- LANG TOGGLE — always visible -->
+<div style="position:fixed;top:18px;right:20px;z-index:999">
+  <div class="lang-toggle">
+    <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+<button class="lang-btn active" id="btn-fi" onclick="setLang('fi')">FI</button>
+  </div>
+</div>
+
+<!-- HERO -->
+<div id="hero" class="hero">
+  <div class="hero-inner">
+<img class="hero-logo" src="skinzy_transparent-2.png" alt="Skinzy logo">
+    <h1 class="hero-tagline"><span id="htl1">Your skin,</span><br><strong id="htl2">finally understood.</strong></h1>
+    <p class="hero-sub" id="hero-sub">Answer two sets of quick questions: first about your skin, then about what you're looking for. We'll build your perfect personalized routine.</p>
+    <div class="hero-steps">
+      <div class="hero-step"><div class="hero-step-num">1</div><span id="hs1">Your skin</span></div>
+      <div class="hero-step"><div class="hero-step-num">2</div><span id="hs2">Preferences</span></div>
+      <div class="hero-step"><div class="hero-step-num">3</div><span id="hs3">Your routine</span></div>
+    </div>
+    <button class="btn-start" onclick="startQuiz()" id="btn-start-el">Begin My Analysis →</button>
+    <div class="hero-disclaimer" id="intro-disclaimer">Recommendations are developed in collaboration with certified cosmetologists and skin care professionals.</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Quiz header (compact logo shown during quiz) -->
+  <div class="quiz-header" id="quiz-header">
+<img class="quiz-logo" src="skinzy_transparent-2.png" alt="Skinzy logo">
+  </div>
+
+  <!-- Hidden intro div kept for JS compat -->
+  <div id="intro" class="intro">
+    <p id="intro-p"></p>
+    <button id="btn-start-el2" style="display:none"></button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="quiz" class="hide">
+    <div class="face-progress-wrap">
+      <div class="progress-right">
+        <div id="section-pill" class="section-pill s1">Part 1 · Your Skin</div>
+        <div class="progress-meta">
+          <span id="progress-label">Question 1 of 5</span>
+          <span id="progress-pct">20%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill fill-s1" id="progress-fill" style="width:20%"></div></div>
+      </div>
+    </div>
+    <div class="question-card" id="question-card">
+      <div class="q-number" id="q-number">01 / 05</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options-list"></div>
+    </div>
+    <div id="fun-fact-wrap"></div>
+    <button class="btn-back" id="btn-back" onclick="prevQuestion()">← Back</button>
+  </div>
+
+  <!-- SECTION BREAK -->
+  <div id="section-break" class="section-break">
+    <div class="sb-badge" id="sb-done-badge">Part 1 complete ✓</div>
+    <span class="sb-icon">🎯</span>
+    <div class="sb-title" id="sb-title">Now let's find<br>your <em>perfect routine</em></div>
+    <p class="sb-desc" id="sb-desc">Great — we know your skin. Now tell us what you're looking for.</p>
+    <div class="sb-checklist">
+      <div class="sb-check" id="sbc1">Routine style — full or basics</div>
+      <div class="sb-check" id="sbc2">Your budget per product</div>
+      <div class="sb-check" id="sbc3">How much time you have each day</div>
+    </div>
+    <button class="btn-next-section" onclick="startPart2()" id="btn-part2">Continue to Part 2 →</button>
+    <br><button class="btn-back visible" style="margin-top:12px" onclick="goBackFromBreak()">← Back</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results" class="hide">
+    <!-- 1. Persona & Profile -->
+    <div id="persona-wrap"></div>
+    <div class="skin-profile" id="skin-profile">
+      <div class="profile-label" id="lbl-profile">Your Skin Profile</div>
+      <div class="profile-type" id="profile-type"></div>
+      <div class="profile-desc" id="profile-desc"></div>
+      <div class="profile-tags" id="profile-tags"></div>
+      <div class="profile-badges" id="profile-badges"></div>
+    </div>
+    <!-- 2. Routine -->
+    <div class="section-title" id="lbl-routine-title">Your Recommended Routine</div>
+    <div id="lbl-apply-order" style="font-size:12px;color:var(--bark);font-weight:300;margin-top:2px;margin-bottom:16px;opacity:.75;">Products are listed in the correct order of application.</div>
+    <div class="section-sub" id="lbl-curated">Curated for your exact skin profile</div>
+    <div class="ampm-timeline" id="ampm-timeline">
+      <div class="timeline-tabs">
+        <button class="tl-tab active" id="tab-am" onclick="switchTab('am')">
+          <span class="tl-tab-icon">☀️</span>
+          <span class="tl-tab-label" id="tab-am-label">Morning</span>
+          <span class="tl-tab-desc" id="tab-am-desc">Protect &amp; prep</span>
+        </button>
+        <button class="tl-tab" id="tab-pm" onclick="switchTab('pm')">
+          <span class="tl-tab-icon">🌙</span>
+          <span class="tl-tab-label" id="tab-pm-label">Evening</span>
+          <span class="tl-tab-desc" id="tab-pm-desc">Repair &amp; restore</span>
+        </button>
+      </div>
+    </div>
+    <div class="products-grid" id="products-grid"></div>
+    <div id="conflicts-wrap"></div>
+    <!-- Download button -->
+    <button class="btn-download" id="btn-download" onclick="downloadRoutine()">⬇ Download My Routine</button>
+    <!-- 3. Seasonal tip -->
+    <div id="seasonal-wrap"></div>
+    <!-- 4+5. Combined contact box -->
+    <div class="email-capture" id="consultant-box" style="margin-top:28px;text-align:center;">
+      <div style="font-size:28px;margin-bottom:10px;">💌</div>
+      <div class="email-capture-title" id="chat-title" style="margin-bottom:8px;">Jäikö sinulla vielä kysyttävää?</div>
+      <div class="email-capture-sub" id="chat-sub" style="margin-bottom:20px;">Jäikö sinulla vielä kysyttävää tai haluatko antaa palautetta analyysista? Ota yhteyttä kosmetologiimme, niin saat vastauksen 1–2 arkipäivässä!</div>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:10px;text-align:left">
+        <input class="email-input" id="consultant-name" type="text" placeholder="Nimesi" style="width:100%;box-sizing:border-box" />
+        <input class="email-input" id="consultant-email" type="email" placeholder="sinun@email.com" style="width:100%;box-sizing:border-box" />
+        <textarea class="freetext-area" id="consultant-msg" placeholder="Kirjoita kysymyksesi tai palautteesi tähän..." style="min-height:100px;margin:0"></textarea>
+      </div>
+      <label class="consent-wrap">
+        <input type="checkbox" id="consultant-consent" onchange="document.getElementById('consultant-btn').disabled=!this.checked;" />
+        <span class="consent-label" id="consent-label">Hyväksyn, että kosmetologi saa tarkastella tekemääni ihoanalyysia vastatakseen viestiini.</span>
+      </label>
+      <button class="email-btn" onclick="sendConsultant()" id="consultant-btn" style="width:100%" disabled>Lähetä viesti →</button>
+      <div class="email-success" id="consultant-ok">✓ Viesti lähetetty! Olemme pian yhteydessä.</div>
+    </div>
+    <button class="btn-retake" onclick="retake()" id="btn-retake-el">↺ Retake the Analysis</button>
+  </div>
+
+  </div>
+</div>
+
+<!-- Cosmetologist summary view -->
+<div class="cosm-view" id="cosm-view"></div>
+
+<script>
+// ─── TRANSLATIONS ─────────────────────────────────────────────────────────
+const T={
+  en:{
+    tl1:"Your skin,",tl2:"understood.",
+    derm:"Dermatologist-informed formula",
+    s1:"Your skin type",s2:"Your preferences",s3:"See products",
+    intro_p:"Answer two sets of quick questions: first about your skin, then about what you're looking for. We'll build your perfect personalized routine.",
+    btn_start:"Begin My Analysis →",btn_continue:"Continue →",btn_back_lbl:"Back",
+    intro_disclaimer:"Recommendations are developed in collaboration with certified cosmetologists and skin care professionals.",
+    lbl_profile:"Your Skin Profile",lbl_routine_title:"Your Recommended Routine",
+    lbl_apply_order:"Products are listed in the correct order of application.",
+    lbl_curated:"Curated for your exact skin profile",btn_retake:"↺ Retake the Analysis",
+    q_of:"of",q_label:"Question",
+    part1_pill:"Part 1 · Your Skin",part2_pill:"Part 2 · Your Preferences",
+    examples_lbl:"✦ Recommended products",tell_more:"Tell us more (optional)",
+    routine_notes:"Your routine notes",
+    txt_ph:"e.g. I cleanse morning and night, use a vitamin C serum, and always apply SPF...",
+    sb_done:"Part 1 complete ✓",
+    sb_title:"Now let's find<br>your <em>perfect routine</em>",
+    sb_desc:"Great — we know your skin. Now tell us what you're looking for.",
+    sbc1:"Routine style — full or basics",sbc2:"Your budget per product",sbc3:"How much time you have each day",
+    btn_part2:"Continue to Part 2 →",
+    d_full_title:"Full Routine",d_basic_title:"Basics Only",
+    d_full_desc:"Cleanser, toner, serum, moisturiser, SPF + extras",
+    d_basic_desc:"Cleanser, toner, moisturiser & SPF — simple and effective",
+    d_full_steps:"5–6 steps",d_basic_steps:"4 steps",
+    badge_full:"🌿 Full routine",badge_basic:"✦ Basics routine",budget_badge:"💰 Budget: ",
+    freetext_ph:"e.g. I'm pregnant, I have rosacea, I prefer vegan products...",freetext_skip:"Skip →",
+    tab_am:"☀️ Morning",tab_pm:"🌙 Evening",
+    persona_label:"Your Skin Persona",
+    conflicts_label:"⚠️ Ingredient heads-up",
+    email_title:"Get your routine by email",email_sub:"Enter your email and we'll send your full personalised skincare routine straight to your inbox.",
+    email_ph:"your@email.com",email_btn:"Send My Routine →",email_ok:"✓ On its way! Check your inbox.",
+    consultant_title:"Ask the Skincare Consultant",consultant_sub:"Have a question about your results, or want personalised advice? Send it directly to our skincare consultant.",
+    consultant_name_ph:"Your name",consultant_email_ph:"your@email.com",consultant_msg_ph:"Type your question or feedback here...",consultant_btn:"Send Message →",consultant_ok:"✓ Message sent! We'll be in touch soon.",consent_label:"I agree that the cosmetologist may review my skin analysis in order to respond to my message.",
+    photo_title:"Add a makeup-free photo of your face",
+    photo_sub:"Add a makeup-free photo of your face.",
+    photo_drop:"Tap to take or upload a photo",
+    photo_drop2:"JPG, PNG or HEIC · max 10 MB",
+    photo_note:"<strong>Not mandatory</strong> — but a photo helps us spot things like redness, texture or pores that questionnaires can miss.",
+    photo_no_note:"If you skip, recommendations will be based only on your answers.",
+    photo_skip:"Skip →",
+    photo_cont:"Continue with photo →",
+    photo_analysing:"Analysing your skin...",
+    chat_title:"Still have questions?",chat_sub:"Any questions about your results or feedback on the analysis? Contact our cosmetologist and you'll get a reply within 1–2 business days!",chat_ph:"",chat_send:"",chat_thinking:"",
+    hero_sub:"Answer two sets of quick questions: first about your skin, then about what you're looking for. We'll build your perfect personalized routine.",
+    hs1:"Your skin",hs2:"Preferences",hs3:"Your routine",
+    no_budget_note:"No products at your budget — closest option:",
+    seasonal_label:"Seasonal tip for you",
+  },
+  fi:{
+    tl1:"Ihosi,",tl2:"vihdoin ymmärrettynä.",
+    derm:"Dermatologien näkemyksiin perustuva analyysi",
+    s1:"Ihotyyppisi",s2:"Toiveesi",s3:"Katso tuotteet",
+    intro_p:"Vastaa kahteen lyhyeen kysymysosioon: ensin ihostasi, sitten toiveistasi. Rakennamme sinulle täydellisen, yksilöllisen hoitorutiinin.",
+    btn_start:"Aloita analyysi →",btn_continue:"Jatka →",btn_back_lbl:"Takaisin",
+    intro_disclaimer:"Suositukset on laadittu yhteistyössä kosmetologien ja ihonhoitoalan ammattilaisten kanssa.",
+    lbl_profile:"Ihoprofiilisi",lbl_routine_title:"Suositeltu hoitorutiini",
+    lbl_apply_order:"Tuotteet on listattu oikeassa käyttöjärjestyksessä.",
+    lbl_curated:"Räätälöity juuri sinun ihotyypillesi",btn_retake:"↺ Tee analyysi uudelleen",
+    q_of:"/",q_label:"Kysymys",
+    part1_pill:"Osa 1 · Ihosi",part2_pill:"Osa 2 · Toiveesi",
+    examples_lbl:"✦ Tuotesuositukset",tell_more:"Kerro lisää (valinnainen)",
+    routine_notes:"Muistiinpanoja rutiinistasi",
+    txt_ph:"esim. Puhdistanut aamuin illoin, käytän C-vitamiiniseerumia ja aina aurinkosuojaa...",
+    sb_done:"Osa 1 valmis ✓",
+    sb_title:"Nyt rakennetaan<br>sinulle <em>täydellinen rutiini</em>",
+    sb_desc:"Mahtavaa — ihosi taustat ovat selvillä. Kerro seuraavaksi, mitä etsit.",
+    sbc1:"Rutiinin laajuus — täysi rutiini vai perustuotteet",sbc2:"Budjettisi per tuote",sbc3:"Kuinka paljon aikaa haluat käyttää päivittäin",
+    btn_part2:"Jatka osaan 2 →",
+    d_full_title:"Täysi rutiini",d_basic_title:"Perustuotteet",
+    d_full_desc:"Puhdistus, kasvovesi, seerumi, kosteusvoide, aurinkosuoja + erikoistuotteet",
+    d_basic_desc:"Puhdistus, kasvovesi, kosteusvoide ja aurinkosuoja — toimiva ja yksinkertainen",
+    d_full_steps:"5–8 vaihetta",d_basic_steps:"4 vaihetta",
+    badge_full:"🌿 Täysi rutiini",badge_basic:"✦ Perusrutiini",budget_badge:"💰 Budjetti: ",
+    freetext_ph:"esim. Olen raskaana, minulla on rosacea, suosin vegaanisia tuotteita, allergiat...",freetext_skip:"Ohita →",
+    tab_am:"☀️ Aamurutiini",tab_pm:"🌙 Iltarutiini",
+    persona_label:"Ihopersoonasi",
+    conflicts_label:"⚠️ Huomio ainesosista",
+    email_title:"Saa rutiinisi sähköpostiin",email_sub:"Syötä sähköpostiosoitteesi ja lähetämme täyden, räätälöidyn ihonhoitorutiinisi suoraan postilaatikkoosi.",
+    email_ph:"sinun@email.com",email_btn:"Lähetä rutiinini →",email_ok:"✓ Matkalla! Tarkista postilaatikkosi.",
+    consultant_title:"Kysy ihonhoitokonsultilta",consultant_sub:"Onko sinulla kysymys tuloksistasi tai haluatko henkilökohtaista neuvontaa? Lähetä viesti suoraan ihonhoitokonsultillemme.",
+    consultant_name_ph:"Nimesi",consultant_email_ph:"sinun@email.com",consultant_msg_ph:"Kirjoita kysymyksesi tai palautteesi tähän...",consultant_btn:"Lähetä viesti →",consultant_ok:"✓ Viesti lähetetty! Olemme pian yhteydessä.",consent_label:"Hyväksyn, että kosmetologi saa tarkastella tekemääni ihoanalyysia vastatakseen viestiini.",
+    photo_title:"Lisää kuva meikittömistä kasvoistasi",
+    photo_sub:"Lisää meikitön kuva kasvoistasi.",
+    photo_drop:"Napauta ottaaksesi tai ladataksesi kuvan",
+    photo_drop2:"JPG, PNG tai HEIC · enintään 10 Mt",
+    photo_note:"<strong>Ei pakollinen</strong> — mutta kuva auttaa meitä havaitsemaan esimerkiksi punoituksen, tekstuurin tai huokoset, jotka kyselylomakkeella voi olla vaikea kuvata.",
+    photo_no_note:"Jos ohitat tämän, suositukset perustuvat vain vastauksiisi.",
+    photo_skip:"Ohita →",
+    photo_cont:"Jatka kuvan kanssa →",
+    photo_analysing:"Analysoidaan ihoasi...",
+    chat_title:"Jäikö sinulla vielä kysyttävää?",chat_sub:"Jäikö sinulla vielä kysyttävää tai haluatko antaa palautetta analyysista? Ota yhteyttä kosmetologiimme, niin saat vastauksen 1–2 arkipäivässä!",chat_ph:"",chat_send:"",chat_thinking:"",
+    hero_sub:"Vastaa kahteen lyhyeen kysymysosioon: ensin ihostasi, sitten toiveistasi. Rakennamme sinulle täydellisen, yksilöllisen hoitorutiinin.",
+    hs1:"Ihosi",hs2:"Toiveesi",hs3:"Rutiinisi",
+    no_budget_note:"Ei tuotteita valitulla budjetilla — lähin vaihtoehto:",
+    seasonal_label:"Kausikohtainen vinkki sinulle",
+  }
+};
+
+// ─── FUN FACTS — one per question, keyed by question index ─────────────────
+// Q0: feel  Q1: concern  Q2: reaction  Q3: breakouts  Q4: routine
+// Q5: routineDepth  Q6: budget  Q7: time  Q8: age  Q9: freeComment
+const FACTS={
+  en:[
+    {icon:"✨",text:"<strong>Midday oiliness</strong> is a key signal — it tells you whether your skin is overproducing sebum or just lacking water. The two look similar but need opposite fixes."},
+    {icon:"🔍",text:"<strong>Most skin concerns</strong> — acne, dullness, sensitivity — share one root cause: a weakened skin barrier. Targeting the barrier first makes everything else work better."},
+    {icon:"🚨",text:"<strong>Skin reactions</strong> are often caused by fragrance, alcohol, or too many actives at once — not the ingredient you'd expect. Patch testing a new product behind your ear for 24h can save you weeks of irritation."},
+    {icon:"📅",text:"<strong>Hormonal breakouts</strong> tend to appear on the chin and jaw. Stress breakouts show up on the forehead. Location tells you the cause — and helps choose the right treatment."},
+    {icon:"📋",text:"<strong>A consistent routine</strong> of just 3 products beats an inconsistent 10-step one every time. Your skin builds tolerance and response over 4–6 weeks of regular use."},
+    {icon:"🌿",text:"<strong>Full routines</strong> work best when layered thinnest to thickest — water-based serums first, then moisturiser, then oils. The order matters as much as the products."},
+    {icon:"💰",text:"<strong>Price doesn't predict performance.</strong> Some of the most effective skincare ingredients — niacinamide, hyaluronic acid, salicylic acid — cost under €15. Formulation matters more than the brand."},
+    {icon:"⏱️",text:"<strong>Even 3 minutes</strong> is enough for an effective routine. Cleanser, moisturiser, SPF applied consistently outperform a long routine done occasionally."},
+    {icon:"🌱",text:"<strong>Skin needs change with age.</strong> In your 20s: prevention. 30s: protection and antioxidants. 40s+: repair and barrier support. The earlier you start, the easier it is to maintain."},
+    {icon:"💬",text:"<strong>Allergies, pregnancy, medications</strong> — these all affect which ingredients are safe for you. The more context you share, the more tailored your routine can be."},
+  ],
+  fi:[
+    {icon:"✨",text:"<strong>Ihon rasvoittuminen päivän mittaan</strong> on tärkeä viesti — se kertoo, tuottaako ihosi liikaa talia vai puuttuuko siltä vain kosteutta. Nämä näyttävät samanlaisilta, mutta vaativat täysin erilaisen hoidon."},
+    {icon:"🔍",text:"<strong>Useimpien ihohuolien</strong> — esimerkiksi aknen, sameuden ja herkkyyden — taustalla on sama syy: heikentynyt ihon suojakerros. Kun vahvistat sitä ensin, kaikki muu alkaa toimia paremmin."},
+    {icon:"🚨",text:"<strong>Ihoreaktiot</strong> johtuvat useimmiten hajusteesta, alkoholeista tai liian monista aktiiviaineksista yhtä aikaa — ei välttämättä siitä aineesta, jonka epäilisit. 24 tunnin patch-testi korvan taakse voi säästää viikkoja ärsytystä."},
+    {icon:"📅",text:"<strong>Hormonaaliset finnit</strong> ilmestyvät tyypillisesti leualle ja leukaperiin. Stressistä johtuvat finnit näkyvät otsalla. Sijainti paljastaa syyn — ja auttaa valitsemaan oikean hoidon."},
+    {icon:"📋",text:"<strong>Johdonmukainen muutaman tuotteen rutiini</strong> on aina tehokkaampi kuin epäsäännöllinen kymmenvaiheinen. Iho alkaa reagoida hoitoon 4–6 viikon säännöllisen käytön jälkeen."},
+    {icon:"🌿",text:"<strong>Täydessä rutiinissa</strong> tuotteet kerrostetaan ohuimmasta paksuimpaan — vesipohjaiset seerumit ensin, sitten kosteusvoide, lopuksi öljyt. Järjestys on yhtä tärkeä kuin tuotteet itse."},
+    {icon:"💰",text:"<strong>Hinta ei ennusta tehoa.</strong> Tehokkaimmat ihonhoitoaineet — niasiniamidi, hyaluronihappo, salisyylihappo — löytyvät alle 15 euron tuotteista. Koostumus ratkaisee enemmän kuin brändi."},
+    {icon:"⏱️",text:"<strong>Jo muutama minuutti</strong> riittää tehokkaaseen rutiiniin. Säännöllisesti käytetyt puhdistus, kosteusvoide ja aurinkosuoja päihittävät satunnaisesti tehdyn pitkän rituaalin joka kerta."},
+    {icon:"🌱",text:"<strong>Ihon tarpeet muuttuvat iän myötä.</strong> 20-vuotiaana: ennaltaehkäisy. 30-vuotiaana: suoja ja antioksidantit. 40+: korjaus ja suojakerroksen vahvistaminen. Mitä aiemmin aloitat, sitä helpompi on ylläpitää."},
+    {icon:"💬",text:"<strong>Allergiat, raskaus ja lääkitys</strong> vaikuttavat kaikki siihen, mitkä ainesosat sopivat sinulle. Mitä enemmän kerrot tilanteestasi, sitä tarkemmin rutiini voidaan räätälöidä."},
+  ]
+};
+
+// ─── PERSONAS ──────────────────────────────────────────────────────────────
+const PERSONAS={
+  oily_acne:{
+    emoji:"🌋",
+    en:{name:"The Urban fighter",desc:"You battle city stress, excess oil and breakouts — but with the right arsenal, your skin can be balanced and clear.",share:"I'm The Urban fighter 🌋 — get your Skinzy skin persona!"},
+    fi:{name:"Kaupungin taistelija",desc:"Kamppailet kaupunkistressin, liiallisen talin ja finnien kanssa — mutta oikeilla aseilla ihosi voi olla tasapainoinen ja kirkas.",share:"Olen Kaupungin taistelija 🌋 — löydä oma Skinzy-ihopersoonasi!"}
+  },
+  dry_aging:{
+    emoji:"🌸",
+    en:{name:"The Timeless nurturer",desc:"You value deep nourishment and protection. Your skin thirsts for moisture and the right ingredients will give it a luminous, youthful glow.",share:"I'm The Timeless nurturer 🌸 — get your Skinzy skin persona!"},
+    fi:{name:"Ajaton hoivaaja",desc:"Arvostat syvää ravitsemusta ja suojaa. Ihosi kaipaa kosteutta, ja oikeat ainesosat antavat sille hohtavan, nuorekkaan hehkun.",share:"Olen Ajaton hoivaaja 🌸 — löydä oma Skinzy-ihopersoonasi!"}
+  },
+  combination_normal:{
+    emoji:"☯️",
+    en:{name:"The Balanced optimist",desc:"You have the best of both worlds — and the challenge of managing them. A targeted routine will have your skin glowing evenly, all day.",share:"I'm The Balanced optimist ☯️ — get your Skinzy skin persona!"},
+    fi:{name:"Tasapainoinen optimisti",desc:"Sinulla on molempien maailmojen parhaat puolet — ja haaste hallita niitä. Kohdennettu rutiini pitää ihosi hehkuvana tasaisesti koko päivän.",share:"Olen Tasapainoinen optimisti ☯️ — löydä oma Skinzy-ihopersoonasi!"}
+  },
+  sensitive_reactive:{
+    emoji:"🌙",
+    en:{name:"The Sensitive soul",desc:"Your skin feels everything deeply. With gentle, barrier-focused products, you can calm reactivity and build the resilient, comfortable skin you deserve.",share:"I'm The Sensitive soul 🌙 — get your Skinzy skin persona!"},
+    fi:{name:"Herkkä sielu",desc:"Ihosi aistii kaiken herkästi. Hellävaraisilla, ihon suojakerroksen vahvistamiseen suunnatuilla tuotteilla voit rauhoittaa reaktiivisuuden ja rakentaa juuri sellaisen ihon kuin ansaitset.",share:"Olen Herkkä sielu 🌙 — löydä oma Skinzy-ihopersoonasi!"}
+  }
+};
+
+// ─── SEASONAL TIPS ─────────────────────────────────────────────────────────
+function getSeason(){
+  const m=new Date().getMonth();
+  if(m>=2&&m<=4) return 'spring';
+  if(m>=5&&m<=7) return 'summer';
+  if(m>=8&&m<=10) return 'autumn';
+  return 'winter';
+}
+const SEASONAL={
+  oily_acne:{
+    en:{spring:"🌱 Spring air is drier — your skin may produce less oil. Ease up on mattifying products and recheck your routine.",summer:"🌞 Heat = more sebum. Double-cleanse in the evenings and keep blotting papers nearby.",autumn:"🍂 Cooler temps mean oil production slows. Start layering a light hydrating toner to prevent dryness.",winter:"❄️ Cold air + indoor heating strips moisture. Add a lightweight hydrating serum even for oily skin — dehydration triggers more oil."},
+    fi:{spring:"🌱 Kevätilma on kuivempaa — ihosi saattaa tuottaa vähemmän talia. Kevennä mattaavia tuotteita sen mukaan.",summer:"🌞 Kuumuus lisää öljyntuotantoa. Puhdista illalla kaksi kertaa ja pidä puuteripaperia käsillä.",autumn:"🍂 Viileämmässä säässä talintuotanto hidastuu. Lisää kevyt kosteuttava kasvovesi ehkäistäksesi kuivuutta.",winter:"❄️ Kylmä ilma ja sisälämmitys riistävät kosteuden. Lisää kevyt kosteuttava seerumi — nestehukka saa ihon tuottamaan lisää talia."}
+  },
+  dry_aging:{
+    en:{spring:"🌱 Spring is perfect to introduce a Vitamin C serum — brighter days call for a brighter complexion.",summer:"🌞 Humidity helps your skin hold moisture. You can switch to a lighter moisturiser, but never skip SPF.",autumn:"🍂 Start layering — add a hydrating essence under your moisturiser before winter arrives.",winter:"❄️ This is your season. Double up on barrier creams and consider a facial oil at night to lock in hydration."},
+    fi:{spring:"🌱 Kevät on täydellinen hetki lisätä C-vitamiiniseerumi rutiiniin — kirkkaammat päivät ansaitsevat kirkkaamman ihon.",summer:"🌞 Ilmankosteus auttaa ihoasi säilömään kosteutta. Voit siirtyä kevyempään kosteusvoiteeseen, mutta älä koskaan jätä aurinkosuojaa väliin.",autumn:"🍂 Aloita kerrostaminen — lisää kosteuttava essenssi kosteusvoiteen alle ennen talven tuloa.",winter:"❄️ Tämä on sinun vuodenaikasi. Tuplaa suojaavat kosteusvoiteet ja harkitse kasvoöljyä yöksi kosteuden lukitsemiseksi."}
+  },
+  combination_normal:{
+    en:{spring:"🌱 Spring is great for a gentle exfoliation reset — slough off winter dullness with a mild AHA toner.",summer:"🌞 T-zone shine increases in heat. Keep your toner on hand and switch to a matte SPF.",autumn:"🍂 Great time to add an antioxidant serum — autumn pollution can dull your glow.",winter:"❄️ Your cheeks need extra love in winter. Apply a richer cream to dry areas while keeping the T-zone light."},
+    fi:{spring:"🌱 Kevät on loistava aika kevyelle uudistumiselle — poista talven sameuden kerros miedolla AHA-kasvovedellä.",summer:"🌞 T-alueen kiilto lisääntyy lämmössä. Pidä kasvovesi käsillä ja vaihda matta-aurinkosuojaan.",autumn:"🍂 Erinomainen hetki lisätä antioksidanttiseerumi — syksyn saasteet ja rasitus voivat himmentää ihon hehkua.",winter:"❄️ Poskesi tarvitsevat ekstraa talvella. Levitä runsaampaa voidetta kuiviin alueisiin ja pidä T-alue kevyenä."}
+  },
+  sensitive_reactive:{
+    en:{spring:"🌱 Pollen season — airborne allergens can trigger flare-ups. Rinse your face after time outside and stick to your known products.",summer:"🌞 Sun can inflame sensitive skin. Stick to mineral SPF and keep a facial mist in the fridge for instant calm.",autumn:"🍂 Temperature changes stress reactive skin. Avoid switching products now — this is a 'maintain' season.",winter:"❄️ The toughest season for sensitive skin. Add a few drops of facial oil under your moisturiser to reinforce your barrier."},
+    fi:{spring:"🌱 Siitepölykausi — ilmassa leijailevat allergeenit voivat laukaista ihoreaktioita. Huuhdo kasvosi ulkona oleskelun jälkeen ja pidä kiinni tutuista tuotteistasi.",summer:"🌞 Aurinko voi tulehduttaa herkkää ihoa. Käytä mineraalipohjaista aurinkosuojaa ja säilytä kasvosuihke viileänä jääkaapissa nopeaan rauhoitukseen.",autumn:"🍂 Äkilliset lämpötilavaihtelut rasittavat reaktiivista ihoa. Vältä tuotteiden vaihtamista nyt — tämä on ylläpidon aikaa.",winter:"❄️ Raskain vuodenaika herkälle iholle. Lisää muutama tippa kasvoöljyä kosteusvoiden alle suojakerroksen vahvistamiseksi."}
+  }
+};
+
+// ─── INGREDIENT CONFLICTS ──────────────────────────────────────────────────
+const CONFLICTS={
+  oily_acne:{
+    en:["Don't use Salicylic Acid and Retinol on the same night — both are exfoliating and can over-strip your skin. Alternate them.","Niacinamide and Vitamin C can be layered, but start with Vitamin C first, wait 30 seconds, then apply Niacinamide."],
+    fi:["Älä käytä salisyylihappoa ja retinolia samana iltana — molemmat kuorivat ihoa ja voivat yhdessä ylirasittaa sitä. Vuorottele niitä illasta toiseen.","Niasiniamidia ja C-vitamiinia voi käyttää samassa rutiinissa, mutta aloita C-vitamiinilla, odota pari minuuttia ja lisää sitten niasiniamidi."]
+  },
+  dry_aging:{
+    en:["Retinol and AHAs/BHAs should not be used on the same night — layering them causes irritation and peeling. Use retinol 3x/week, AHA on other nights.","Vitamin C (morning) and Retinol (night) are a powerful anti-ageing duo — just never mix them in the same routine."],
+    fi:["Retinolia ja AHA/BHA-happoja ei pidä käyttää samana iltana — yhdistettynä ne aiheuttavat ärsytystä ja kuoriutumista. Käytä retinolia 2-3 kertaa viikossa, AHA-happoja muina iltoina.","C-vitamiini (aamu) ja retinoli (ilta) ovat tehokas anti-ageing-kaksikko — niitä ei kuitenkaan pidä koskaan sekoittaa samaan rutiiniin."]
+  },
+  combination_normal:{
+    en:["Glycolic acid (AHA) and Niacinamide can counteract each other if layered directly — apply them at different times of day.","Avoid mixing multiple exfoliants in the same routine. Pick one active per session."],
+    fi:["Glykolihappo (AHA) ja niasiniamidi voivat heikentää toistensa tehoa, jos ne kerrostetaan suoraan — levitä ne eri vuorokaudenaikoina.","Vältä useiden kuorivien aineiden yhdistämistä samaan rutiiniin. Valitse yksi aktiivinen aine kerrallaan."]
+  },
+  sensitive_reactive:{
+    en:["Never layer multiple actives when your skin is reactive — even 'gentle' ones. Start with one new product every 2 weeks.","Fragrance is the #1 cause of contact dermatitis. If a product has 'parfum' or 'fragrance' in the ingredients, skip it."],
+    fi:["Älä koskaan kerrosta useita aktiiviaineita, kun ihosi on ärtynyt — edes niin sanottuja kevyitä vaihtoehtoja. Lisää yksi uusi tuote kerrallaan kahden viikon välein.","Hajusteet ovat kosketusihottuman yleisin aiheuttaja. Jos tuotteen ainesosaluettelossa lukee 'parfum' tai 'fragrance', jätä se hyllylle."]
+  }
+};
+
+// ─── QUESTIONS ─────────────────────────────────────────────────────────────
+const Q={
+  en:[
+    {sec:1,text:"How does your skin feel by midday?",key:"feel",opts:[{e:"✨",l:"Shiny and greasy all over",v:"oily"},{e:"🏜️",l:"Tight, dry, sometimes flaky",v:"dry"},{e:"☯️",l:"Oily in T-zone, normal elsewhere",v:"combination"},{e:"🌸",l:"Comfortable and balanced",v:"normal"}]},
+    {sec:1,text:"What's your biggest skin concern?",key:"concern",opts:[{e:"🔴",l:"Acne and breakouts",v:"acne"},{e:"⏳",l:"Fine lines and aging",v:"aging"},{e:"🌑",l:"Dark spots or uneven tone",v:"darkspots"},{e:"🌹",l:"Redness or sensitivity",v:"sensitive"}]},
+    {sec:1,text:"How does your skin react to new products?",key:"reaction",opts:[{e:"🚨",l:"Reacts badly — redness or breakouts",v:"reactive"},{e:"🤔",l:"Sometimes reacts, sometimes fine",v:"sometimes"},{e:"😌",l:"Usually tolerates products well",v:"tolerant"},{e:"💪",l:"Never has a reaction to anything",v:"robust"}]},
+    {sec:1,text:"How often do you break out?",key:"breakouts",opts:[{e:"😩",l:"Almost constantly",v:"always"},{e:"📅",l:"Around my period or when stressed",v:"hormonal"},{e:"🌝",l:"Rarely, maybe once a month",v:"rarely"},{e:"🙌",l:"Almost never",v:"never"}]},
+    {sec:1,text:"What's your current skincare routine like?",key:"routine",hasTextbox:true,opts:[{e:"🙈",l:"I don't really have one",v:"none"},{e:"🧼",l:"Just cleanser, maybe moisturiser",v:"basic"},{e:"📋",l:"Cleanser, toner, moisturiser, SPF",v:"moderate"},{e:"🧪",l:"Full routine with serums and actives",v:"advanced"}]},
+    {sec:2,text:"What kind of routine would you like?",key:"routineDepth",isDepth:true,opts:[]},
+    {sec:2,text:"What's your budget per product?",key:"budget",opts:[{e:"💚",l:"Budget-friendly (under €15)",v:"low"},{e:"💛",l:"Mid-range (€15 – €40)",v:"mid"},{e:"🌸",l:"Premium (€40 – €80)",v:"high"},{e:"✨",l:"Luxury (€80+)",v:"luxury"}]},
+    {sec:2,text:"How much time can you spend on your routine?",key:"time",opts:[{e:"⚡",l:"Under 5 minutes — keep it quick",v:"quick"},{e:"🌿",l:"5 – 10 minutes — a relaxed routine",v:"moderate"},{e:"🧖",l:"10 – 20 minutes — I enjoy the ritual",v:"extended"},{e:"✨",l:"As long as it takes — skincare is self-care",v:"unlimited"}]},
+    {sec:2,text:"What is your age range?",key:"age",opts:[{e:"🌱",l:"Under 25",v:"young"},{e:"🌿",l:"25 – 35",v:"mid"},{e:"🌳",l:"35 – 50",v:"mature"},{e:"🍂",l:"50+",v:"senior"}]},
+    {sec:2,text:"Any other comments, questions or feedback?",key:"freeComment",isFreeText:true,opts:[]},
+    {sec:2,text:"",key:"skinPhoto",isPhotoUpload:true,opts:[]},
+  ],
+  fi:[
+    {sec:1,text:"Miltä ihosi tuntuu päivän mittaan?",key:"feel",opts:[{e:"✨",l:"Kiiltävä ja rasvainen kauttaaltaan",v:"oily"},{e:"🏜️",l:"Kireä, kuiva tai hilseilevä",v:"dry"},{e:"☯️",l:"Rasvainen T-vyöhykkeellä, muualla normaali",v:"combination"},{e:"🌸",l:"Mukava ja tasapainoinen",v:"normal"}]},
+    {sec:1,text:"Mikä on suurin ihohuolesi?",key:"concern",opts:[{e:"🔴",l:"Akne ja finnit",v:"acne"},{e:"⏳",l:"Juonteet ja ikääntyminen",v:"aging"},{e:"🌑",l:"Tummat läikät tai epätasainen sävy",v:"darkspots"},{e:"🌹",l:"Punoitus tai herkkyys",v:"sensitive"}]},
+    {sec:1,text:"Miten ihosi reagoi uusiin tuotteisiin?",key:"reaction",opts:[{e:"🚨",l:"Reagoi herkästi — punoitusta tai finnejä",v:"reactive"},{e:"🤔",l:"Joskus reagoi, joskus ei",v:"sometimes"},{e:"😌",l:"Sietää uudet tuotteet yleensä hyvin",v:"tolerant"},{e:"💪",l:"Ei reaktioita käytännössä koskaan",v:"robust"}]},
+    {sec:1,text:"Kuinka usein saat finnejä?",key:"breakouts",opts:[{e:"😩",l:"Lähes jatkuvasti",v:"always"},{e:"📅",l:"Kuukautisten tai stressin yhteydessä",v:"hormonal"},{e:"🌝",l:"Harvoin, ehkä kerran kuussa",v:"rarely"},{e:"🙌",l:"Hyvin harvoin tai ei lainkaan",v:"never"}]},
+    {sec:1,text:"Millainen on nykyinen ihonhoitorutiinisi?",key:"routine",hasTextbox:true,opts:[{e:"🙈",l:"Minulla ei varsinaisesti ole rutiinia",v:"none"},{e:"🧼",l:"Pelkkä puhdistus, ehkä kosteusvoide",v:"basic"},{e:"📋",l:"Puhdistus, kasvovesi, kosteusvoide, aurinkosuoja",v:"moderate"},{e:"🧪",l:"Täysi rutiini seerumeilla ja aktiiviaineksilla",v:"advanced"}]},
+    {sec:2,text:"Millaisen rutiinin haluaisit?",key:"routineDepth",isDepth:true,opts:[]},
+    {sec:2,text:"Mikä on budjettisi tuotetta kohden?",key:"budget",opts:[{e:"💚",l:"Edullinen (alle 15 €)",v:"low"},{e:"💛",l:"Keskiluokka (15–40 €)",v:"mid"},{e:"🌸",l:"Premium (40–80 €)",v:"high"},{e:"✨",l:"Luksus (yli 80 €)",v:"luxury"}]},
+    {sec:2,text:"Kuinka paljon aikaa haluat käyttää hoitorutiiniin?",key:"time",opts:[{e:"⚡",l:"Alle 5 minuuttia — nopea ja tehokas",v:"quick"},{e:"🌿",l:"5–10 minuuttia — rauhallinen rutiini",v:"moderate"},{e:"🧖",l:"10–20 minuuttia — nautin rituaalista",v:"extended"},{e:"✨",l:"Niin kauan kuin tarvitaan — ihonhoito on minulle hetki itselleni",v:"unlimited"}]},
+    {sec:2,text:"Mikä on ikäryhmäsi?",key:"age",opts:[{e:"🌱",l:"Alle 25",v:"young"},{e:"🌿",l:"25–35",v:"mid"},{e:"🌳",l:"35–50",v:"mature"},{e:"🍂",l:"50+",v:"senior"}]},
+    {sec:2,text:"Muita kommentteja, kysymyksiä tai palautetta?",key:"freeComment",isFreeText:true,opts:[]},
+    {sec:2,text:"",key:"skinPhoto",isPhotoUpload:true,opts:[]},
+  ]
+};
+const PART1_COUNT=5;
+
+// ─── PRODUCTS (AM / PM split) ──────────────────────────────────────────────
+// Each product has am:true/false to indicate which tab it belongs to
+const PRODS={
+  oily_acne:{
+    full:[
+      {am:true,pm:true,icon:"🧼",cE:"Cleanser",cF:"Puhdistusaine",nE:"Salicylic Acid Cleanser",nF:"Salisyylihappo-puhdistusaine",ing:"Salicylic Acid (BHA)",wE:"Clears pores and dissolves excess oil without stripping skin",wF:"Puhdistaa ihohuokoset ja liuottaa ylimääräisen rasvan",ex:[{b:"CeraVe Renewing SA Cleanser",d:"Gentle BHA cleanser with ceramides",dF:"Hellävarainen BHA-puhdistusaine keramideilla",p:"~€14"},{b:"La Roche-Posay Effaclar Gel",d:"Dermatologist-tested foaming cleanser",dF:"Dermatologisesti testattu vaahtopuhdistusaine",p:"~€16"},{b:"The Inkey List Salicylic Acid Cleanser",d:"Budget-friendly daily wash",dF:"Edullinen päivittäinen puhdistusaine",p:"~€10"}]},
+      {am:true,pm:true,icon:"💧",cE:"Toner",cF:"Kasvovesi",nE:"Niacinamide Toner",nF:"Niasinamidi-kasvovesi",ing:"Niacinamide 10%, Zinc",wE:"Minimises pores and regulates sebum production",wF:"Pienentää huokosia ja säätelee talin tuotantoa",ex:[{b:"The Ordinary Niacinamide 10% + Zinc",d:"Cult-favourite, very affordable",dF:"Kultti-suosikki, hyvin edullinen",p:"~€6"},{b:"Paula's Choice 10% Niacinamide Booster",d:"High-strength pore-minimising",dF:"Tehokas huokosia pienentävä",p:"~€44"},{b:"Byoma Clarifying Toner",d:"Barrier-friendly balancing toner",dF:"Suojakerrosmyönteinen tasapainottava kasvovesi",p:"~€12"}]},
+      {am:false,pm:true,icon:"🫧",cE:"PM Serum",cF:"Iltaseerumi",nE:"Tea Tree + Zinc Serum",nF:"Teepuu + sinkki -seerumi",ing:"Tea Tree Oil, Zinc PCA",wE:"Fights acne-causing bacteria and reduces inflammation overnight",wF:"Torjuu akne-bakteereita ja vähentää tulehdusta yön aikana",ex:[{b:"The Body Shop Tea Tree Serum",d:"Classic, proven blemish-fighter",dF:"Klassinen, testattu epäpuhtauksien torjuja",p:"~€18"},{b:"COSRX Propolis Light Ampule",d:"Calms breakouts and soothes skin",dF:"Rauhoittaa finnejä ja lievittää ärsytystä",p:"~€24"},{b:"Skin Proud Pure Indulgence",d:"Lightweight zinc & tea tree blend",dF:"Kevyt sinkki- ja teepuuyhdistelmä",p:"~€10"}]},
+      {am:true,pm:true,icon:"☁️",cE:"Moisturiser",cF:"Kosteusvoide",nE:"Oil-Free Gel Moisturiser",nF:"Öljytön geelikosteusvoide",ing:"Hyaluronic Acid, Aloe",wE:"Hydrates without adding shine or clogging pores",wF:"Kosteuttaa lisäämättä kiiltoa tai tukkimatta huokosia",ex:[{b:"Neutrogena Hydro Boost Water Gel",d:"Hyaluronic acid gel, zero grease",dF:"Hyaluronihappogeeli, ei yhtään rasvainen",p:"~€18"},{b:"La Roche-Posay Effaclar Mat",d:"Mattifying moisturiser for oily skin",dF:"Mattapintainen kosteusvoide rasvaiselle iholle",p:"~€22"},{b:"Belif The True Cream Aqua Bomb",d:"Cooling, lightweight gel-cream",dF:"Viilentävä kevyt geelivoide",p:"~€38"}]},
+      {am:true,pm:false,icon:"☀️",cE:"SPF (AM only)",cF:"Aurinkosuoja (vain aamu)",nE:"Matte Finish SPF 50",nF:"Mattapintainen aurinkosuoja SPF 50",ing:"UV Filters, Silica",wE:"Protects without making skin greasy — your last AM step",wF:"Suojaa ihoa ilman rasvaista tunnetta — viimeinen aamuaskel",ex:[{b:"Altruist Matte SPF 50",d:"Budget hero — dermatologist formula",dF:"Edullinen suosikki — dermatologinen koostumus",p:"~€5"},{b:"Bondi Sands SPF 50 Fragrance Free",d:"Lightweight, non-comedogenic",dF:"Kevyt, ei tuki huokosia",p:"~€16"},{b:"Ultrasun Face Fluid SPF 50+",d:"Invisible finish, great under makeup",dF:"Näkymätön lopputulos, sopii meikin alle",p:"~€34"}]},
+    ],
+    basic:[
+      {am:true,pm:true,icon:"🧼",cE:"Cleanser",cF:"Puhdistusaine",nE:"Salicylic Acid Cleanser",nF:"Salisyylihappo-puhdistusaine",ing:"Salicylic Acid (BHA)",wE:"Clears pores and dissolves excess oil",wF:"Puhdistaa huokoset ja liuottaa liiallisen rasvan",ex:[{b:"CeraVe Renewing SA Cleanser",d:"Gentle BHA cleanser with ceramides",dF:"Hellävarainen BHA-puhdistusaine keramisideilla",p:"~€14"},{b:"La Roche-Posay Effaclar Gel",d:"Dermatologist-tested foaming cleanser",dF:"Dermatologisesti testattu vaahtopuhdistusaine",p:"~€16"},{b:"The Inkey List Salicylic Acid Cleanser",d:"Budget-friendly daily wash",dF:"Edullinen päivittäinen puhdistusaine",p:"~€10"}]},
+      {am:true,pm:true,icon:"💧",cE:"Toner",cF:"Kasvovesi",nE:"Niacinamide Toner",nF:"Niasinamidi-kasvovesi",ing:"Niacinamide 10%, Zinc",wE:"Minimises pores and regulates sebum production",wF:"Pienentää huokosia ja säätelee talin tuotantoa",ex:[{b:"The Ordinary Niacinamide 10% + Zinc",d:"Cult-favourite, very affordable",dF:"Kultti-suosikki, hyvin edullinen",p:"~€6"},{b:"Byoma Clarifying Toner",d:"Barrier-friendly balancing toner",dF:"Suojakerrosmyönteinen tasapainottava kasvovesi",p:"~€12"},{b:"Paula's Choice 10% Niacinamide Booster",d:"High-strength pore-minimising",dF:"Tehokas huokosia pienentävä",p:"~€44"}]},
+      {am:true,pm:true,icon:"☁️",cE:"Moisturiser",cF:"Kosteusvoide",nE:"Oil-Free Gel Moisturiser",nF:"Öljytön geelikosteusvoide",ing:"Hyaluronic Acid, Aloe",wE:"Hydrates without adding shine or clogging pores",wF:"Kosteuttaa lisäämättä kiiltoa tai tukkimatta huokosia",ex:[{b:"Neutrogena Hydro Boost Water Gel",d:"Hyaluronic acid gel, zero grease",dF:"Hyaluronihappogeeli, ei yhtään rasvainen",p:"~€18"},{b:"La Roche-Posay Effaclar Mat",d:"Mattifying moisturiser for oily skin",dF:"Mattapintainen kosteusvoide rasvaiselle iholle",p:"~€22"},{b:"Belif The True Cream Aqua Bomb",d:"Cooling, lightweight gel-cream",dF:"Viilentävä kevyt geelivoide",p:"~€38"}]},
+      {am:true,pm:false,icon:"☀️",cE:"SPF (AM only)",cF:"Aurinkosuoja (vain aamu)",nE:"Matte Finish SPF 50",nF:"Mattapintainen aurinkosuoja SPF 50",ing:"UV Filters, Silica",wE:"Protects without making skin greasy",wF:"Suojaa ihoa ilman rasvaista tunnetta",ex:[{b:"Altruist Matte SPF 50",d:"Budget hero — dermatologist formula",dF:"Edullinen suosikki — dermatologinen koostumus",p:"~€5"},{b:"Bondi Sands SPF 50 Fragrance Free",d:"Lightweight, non-comedogenic",dF:"Kevyt, ei tuki huokosia",p:"~€16"},{b:"Ultrasun Face Fluid SPF 50+",d:"Invisible finish, great under makeup",dF:"Näkymätön lopputulos, sopii meikin alle",p:"~€34"}]},
+    ]
+  },
+  dry_aging:{
+    full:[
+      {am:true,pm:true,icon:"🌸",cE:"Cleanser",cF:"Puhdistusaine",nE:"Cream Cleansing Balm",nF:"Kermamainen puhdistusbalmi",ing:"Shea Butter, Moringa Oil",wE:"Removes makeup and impurities while adding moisture",wF:"Poistaa meikin ja epäpuhtaudet samalla kosteuttaen",ex:[{b:"Elemis Pro-Collagen Cleansing Balm",d:"Luxury balm that melts away makeup",dF:"Ylellinen balmi, joka sulattaa meikin",p:"~€47"},{b:"CeraVe Hydrating Cream-to-Foam",d:"Gentle ceramide cleanser, no dryness",dF:"Hellävarainen keramisidipuhdistusaine, ei kuivata",p:"~€13"},{b:"Emma Hardie Moringa Cleansing Balm",d:"Award-winning nourishing balm",dF:"Palkittu ravitseva balmi",p:"~€50"}]},
+      {am:true,pm:true,icon:"💧",cE:"Toner/Essence",cF:"Kasvovesi/Essenssi",nE:"Hyaluronic Acid Essence",nF:"Hyaluronihappoessenssi",ing:"Hyaluronic Acid (3 weights)",wE:"Floods skin with deep, long-lasting hydration",wF:"Antaa iholle syvän ja pitkäkestoisen kosteuden",ex:[{b:"The Ordinary Hyaluronic Acid 2% + B5",d:"Multi-weight HA for deep hydration",dF:"Monitasoinen HA syvään kosteutukseen",p:"~€8"},{b:"Vichy Minéral 89 Booster",d:"Fortifying daily skin concentrate",dF:"Vahvistava päivittäinen ihokonsentraatti",p:"~€28"},{b:"SK-II Facial Treatment Essence",d:"Iconic essence for radiant skin",dF:"Ikoninen essenssi hehkuvalle iholle",p:"~€90"}]},
+      {am:true,pm:false,icon:"✨",cE:"AM Serum",cF:"Aamuseerumi",nE:"Vitamin C + E Serum",nF:"C- ja E-vitamiiniseerumi",ing:"Vitamin C (L-Ascorbic), Vitamin E",wE:"Brightens and protects against UV damage in the morning",wF:"Kirkastaa ja suojaa UV-vaurioilta aamuisin",ex:[{b:"SkinCeuticals C E Ferulic",d:"Gold standard vitamin C serum",dF:"Kultastandardi C-vitamiiniseerumi",p:"~€170"},{b:"Medik8 C-Tetra Luxe",d:"Stable vitamin C, deeply nourishing",dF:"Vakaa C-vitamiini, syvästi ravitseva",p:"~€49"},{b:"The Inkey List Vitamin C Serum",d:"Affordable brightening serum",dF:"Edullinen kirkastava seerumi",p:"~€10"}]},
+      {am:true,pm:true,icon:"🧴",cE:"Moisturiser",cF:"Kosteusvoide",nE:"Rich Barrier Cream",nF:"Runsas kosteusvoide",ing:"Ceramides, Squalane, Peptides",wE:"Locks in moisture and repairs the skin barrier",wF:"Lukitsee kosteuden ja korjaa ihon suojakerroksen",ex:[{b:"La Roche-Posay Cicaplast Baume B5",d:"Barrier repair for very dry skin",dF:"Suojakerroksen korjaus erittäin kuivalle iholle",p:"~€15"},{b:"Weleda Skin Food Original",d:"Ultra-rich botanical cream",dF:"Erittäin runsas kasvipohjainen voide",p:"~€10"},{b:"Tatcha The Dewy Skin Cream",d:"Luxurious, deeply hydrating cream",dF:"Ylellinen, syvästi kosteuttava voide",p:"~€68"}]},
+      {am:false,pm:true,icon:"🌙",cE:"PM Treatment",cF:"Yöhoito",nE:"Retinol Night Cream",nF:"Retinoli-yövoide",ing:"Retinol 0.3%, Peptides",wE:"Boosts cell turnover and reduces fine lines while you sleep",wF:"Tehostaa solujen uusiutumista ja vähentää juonteita nukkuessa",ex:[{b:"RoC Retinol Correxion Line Smoothing",d:"Classic, dermatologist-trusted retinol",dF:"Klassinen, dermatologien suosittelema retinoli",p:"~€22"},{b:"Medik8 Crystal Retinal 3",d:"Retinaldehyde — gentler than retinol",dF:"Retinaldehydi — hellävaraisempi kuin retinoli",p:"~€45"},{b:"The Ordinary Retinol 0.5% in Squalane",d:"Great starter retinol, budget-friendly",dF:"Hyvä aloitusretinoli, edullinen",p:"~€7"}]},
+      {am:true,pm:false,icon:"☀️",cE:"SPF (AM only)",cF:"Aurinkosuoja (vain aamu)",nE:"Hydrating SPF 50",nF:"Kosteuttava aurinkosuoja SPF 50",ing:"UV Filters, Glycerin",wE:"Protects while adding a dewy layer of moisture",wF:"Suojaa samalla kun lisää kosteutta",ex:[{b:"Altruist SPF 50 Face Fluid",d:"Lightweight daily SPF",dF:"Kevyt päivittäinen aurinkosuoja",p:"~€4"},{b:"Bondi Sands SPF 50 Fragrance Free",d:"Lightweight, non-comedogenic",dF:"Kevyt, ei tuki huokosia",p:"~€16"},{b:"Ultrasun Face Fluid SPF 50+",d:"Invisible finish, great under makeup",dF:"Näkymätön lopputulos, sopii meikin alle",p:"~€34"}]},
+    ],
+    basic:[
+      {am:true,pm:true,icon:"🌸",cE:"Cleanser",cF:"Puhdistusaine",nE:"Cream Cleansing Balm",nF:"Kermamainen puhdistusbalmi",ing:"Shea Butter, Moringa Oil",wE:"Removes makeup and impurities while adding moisture",wF:"Poistaa meikin ja epäpuhtaudet samalla kosteuttaen",ex:[{b:"Elemis Pro-Collagen Cleansing Balm",d:"Luxury balm that melts away makeup",dF:"Ylellinen balmi, joka sulattaa meikin",p:"~€47"},{b:"CeraVe Hydrating Cream-to-Foam",d:"Gentle ceramide cleanser",dF:"Hellävarainen keramisidipuhdistusaine",p:"~€13"},{b:"Emma Hardie Moringa Cleansing Balm",d:"Award-winning nourishing balm",dF:"Palkittu ravitseva balmi",p:"~€50"}]},
+      {am:true,pm:true,icon:"💧",cE:"Toner",cF:"Kasvovesi",nE:"Hydrating Toner",nF:"Kosteuttava kasvovesi",ing:"Hyaluronic Acid, Glycerin",wE:"Preps skin for moisture and soothes dryness",wF:"Valmistelee ihon kosteudelle ja lievittää kuivuutta",ex:[{b:"Klairs Supple Preparation Toner",d:"Gentle hydrating toner for dry skin",dF:"Hellävarainen kosteuttava kasvovesi kuivalle iholle",p:"~€22"},{b:"Pyunkang Yul Essence Toner",d:"Minimalist, deeply hydrating formula",dF:"Minimalistinen, syvästi kosteuttava koostumus",p:"~€18"},{b:"Hada Labo Gokujyun Lotion",d:"Cult Japanese hydrating toner",dF:"Kultti-japanilainen kosteuttava kasvovesi",p:"~€14"}]},
+      {am:true,pm:true,icon:"🧴",cE:"Moisturiser",cF:"Kosteusvoide",nE:"Rich Barrier Cream",nF:"Runsas kosteusvoide",ing:"Ceramides, Squalane",wE:"Locks in moisture and repairs the skin barrier",wF:"Lukitsee kosteuden ja korjaa ihon suojakerroksen",ex:[{b:"La Roche-Posay Cicaplast Baume B5",d:"Barrier repair for very dry skin",dF:"Suojakerroksen korjaus erittäin kuivalle iholle",p:"~€15"},{b:"Weleda Skin Food Original",d:"Ultra-rich botanical cream",dF:"Erittäin runsas kasvipohjainen voide",p:"~€10"},{b:"Tatcha The Dewy Skin Cream",d:"Luxurious, deeply hydrating cream",dF:"Ylellinen, syvästi kosteuttava voide",p:"~€68"}]},
+      {am:true,pm:false,icon:"☀️",cE:"SPF (AM only)",cF:"Aurinkosuoja (vain aamu)",nE:"Hydrating SPF 50",nF:"Kosteuttava aurinkosuoja SPF 50",ing:"UV Filters, Glycerin",wE:"Protects while adding a layer of moisture",wF:"Suojaa samalla kun lisää kosteutta",ex:[{b:"Altruist SPF 50 Face Fluid",d:"Lightweight daily SPF",dF:"Kevyt päivittäinen aurinkosuoja",p:"~€4"},{b:"Bondi Sands SPF 50 Fragrance Free",d:"Lightweight, non-comedogenic",dF:"Kevyt, ei tuki huokosia",p:"~€16"},{b:"Ultrasun Face Fluid SPF 50+",d:"Invisible finish, great under makeup",dF:"Näkymätön lopputulos, sopii meikin alle",p:"~€34"}]},
+    ]
+  },
+  combination_normal:{
+    full:[
+      {am:true,pm:true,icon:"🧼",cE:"Cleanser",cF:"Puhdistusaine",nE:"Gentle Foaming Cleanser",nF:"Pehmeä vaahtopuhdistusaine",ing:"Amino Acids, Glycerin",wE:"Removes impurities without disturbing your skin's balance",wF:"Poistaa epäpuhtaudet häiritsemättä ihon tasapainoa",ex:[{b:"Cetaphil Gentle Skin Cleanser",d:"Classic gentle cleanser for all types",dF:"Klassinen hellävarainen puhdistusaine kaikille",p:"~€12"},{b:"Fresh Soy Face Cleanser",d:"Balancing, brightening gel cleanser",dF:"Tasapainottava, kirkastava geelipuhdistusaine",p:"~€39"},{b:"Simple Kind to Skin Moisturising Wash",d:"No fragrance, no harsh chemicals",dF:"Ei hajustetta, ei vahvoja kemikaaleja",p:"~€5"}]},
+      {am:true,pm:true,icon:"🌿",cE:"Toner",cF:"Kasvovesi",nE:"Balancing Toner",nF:"Tasapainottava kasvovesi",ing:"Witch Hazel, Glycolic Acid",wE:"Controls T-zone oil while keeping cheeks hydrated",wF:"Hillitsee T-vyöhykkeen rasvaisuutta ja pitää posket kosteina",ex:[{b:"Thayers Witch Hazel Toner Rose",d:"Alcohol-free, cult-favourite balancer",dF:"Alkoholiton, suosittu tasapainottaja",p:"~€14"},{b:"Pixi Glow Tonic",d:"Gentle glycolic toner for brightness",dF:"Hellävarainen glykolikasvovesi kirkkaudelle",p:"~€29"},{b:"Paula's Choice Skin Balancing Toner",d:"Antioxidant-rich for combo skin",dF:"Antioksidanttipitoinen sekaiholle",p:"~€26"}]},
+      {am:true,pm:false,icon:"💧",cE:"AM Serum",cF:"Aamuseerumi",nE:"Niacinamide 10% Serum",nF:"Niasinamidi 10% -seerumi",ing:"Niacinamide 10%, Zinc PCA",wE:"Evens skin tone and controls T-zone shine during the day",wF:"Tasaa ihon sävyä ja hillitsee T-vyöhykkeen kiiltoa päivällä",ex:[{b:"The Ordinary Niacinamide 10% + Zinc",d:"The original — unbeatable value",dF:"Alkuperäinen — ylivertainen hinta-laatu",p:"~€6"},{b:"ISDIN Isdinceutics Flavo-C",d:"Brightening, balancing daily serum",dF:"Kirkastava ja tasapainottava päivittäisseerumi",p:"~€55"},{b:"Naturium Niacinamide Serum 12%",d:"High-strength, gentle formula",dF:"Tehokas, hellävarainen koostumus",p:"~€18"}]},
+      {am:true,pm:true,icon:"🫧",cE:"Moisturiser",cF:"Kosteusvoide",nE:"Lightweight Gel-Cream",nF:"Kevyt geeli-voide",ing:"Hyaluronic Acid, Niacinamide",wE:"Hydrates dry areas without clogging oily zones",wF:"Kosteuttaa kuivat alueet tukkimatta rasvaisia vyöhykkeitä",ex:[{b:"Clinique Dramatically Different Gel",d:"Dermatologist-developed, oil-free",dF:"Dermatologin kehittämä, öljytön",p:"~€32"},{b:"Kiehl's Ultra Facial Cream",d:"24hr hydration, all skin types",dF:"24h kosteutus kaikille ihotyypeille",p:"~€38"},{b:"e.l.f. Holy Hydration! Face Cream",d:"Affordable, effective gel-cream",dF:"Edullinen ja tehokas geelivoide",p:"~€12"}]},
+      {am:false,pm:true,icon:"🌙",cE:"PM Treatment",cF:"Yöhoito",nE:"AHA Exfoliating Toner",nF:"AHA-kuorintatonikki",ing:"Glycolic Acid 5%, Lactic Acid",wE:"Overnight gentle exfoliation for a brighter, more even complexion",wF:"Yöllinen kevyt kuorinta kirkkaamman ihon saavuttamiseksi",ex:[{b:"Pixi Glow Tonic",d:"Classic gentle glycolic toner",dF:"Klassinen glykolihapon kasvovesi",p:"~€29"},{b:"The Ordinary Glycolic Acid 7% Toning Solution",d:"Strong and budget-friendly",dF:"Tehokas ja edullinen",p:"~€9"},{b:"Paula's Choice 8% AHA Gel",d:"Exfoliating gel for smooth skin",dF:"Kuorittava geeli sileälle iholle",p:"~€34"}]},
+      {am:true,pm:false,icon:"☀️",cE:"SPF (AM only)",cF:"Aurinkosuoja (vain aamu)",nE:"Invisible SPF 50",nF:"Näkymätön aurinkosuoja SPF 50",ing:"UV Filters",wE:"Daily protection that wears well under makeup",wF:"Päivittäinen suoja, joka sopii hyvin meikin alle",ex:[{b:"Supergoop! Unseen Sunscreen SPF 40",d:"Invisible, makeup-friendly primer feel",dF:"Näkymätön, meikinpohjamainen tuntu",p:"~€38"},{b:"Altruist SPF 50 Face Fluid",d:"Lightweight, budget-friendly",dF:"Kevyt ja edullinen",p:"~€4"},{b:"ISDIN Fusion Water SPF 50",d:"Ultra-light water texture",dF:"Erittäin kevyt vesirakenne",p:"~€28"}]},
+    ],
+    basic:[
+      {am:true,pm:true,icon:"🧼",cE:"Cleanser",cF:"Puhdistusaine",nE:"Gentle Foaming Cleanser",nF:"Pehmeä vaahtopuhdistusaine",ing:"Amino Acids, Glycerin",wE:"Removes impurities without disturbing your skin's balance",wF:"Poistaa epäpuhtaudet häiritsemättä ihon tasapainoa",ex:[{b:"Cetaphil Gentle Skin Cleanser",d:"Classic gentle cleanser for all types",dF:"Klassinen hellävarainen puhdistusaine kaikille",p:"~€12"},{b:"Fresh Soy Face Cleanser",d:"Balancing, brightening gel cleanser",dF:"Tasapainottava, kirkastava geelipuhdistusaine",p:"~€39"},{b:"Simple Kind to Skin Moisturising Wash",d:"No fragrance, no harsh chemicals",dF:"Ei hajustetta, ei vahvoja kemikaaleja",p:"~€5"}]},
+      {am:true,pm:true,icon:"🌿",cE:"Toner",cF:"Kasvovesi",nE:"Balancing Toner",nF:"Tasapainottava kasvovesi",ing:"Witch Hazel, Glycolic Acid",wE:"Controls T-zone oil while keeping cheeks hydrated",wF:"Hillitsee T-vyöhykkeen rasvaisuutta ja pitää posket kosteina",ex:[{b:"Thayers Witch Hazel Toner Rose",d:"Alcohol-free, cult-favourite balancer",dF:"Alkoholiton, suosittu tasapainottaja",p:"~€14"},{b:"Pixi Glow Tonic",d:"Gentle glycolic toner for brightness",dF:"Hellävarainen glykolikasvovesi kirkkaudelle",p:"~€29"},{b:"Paula's Choice Skin Balancing Toner",d:"Antioxidant-rich for combo skin",dF:"Antioksidanttipitoinen sekaiholle",p:"~€26"}]},
+      {am:true,pm:true,icon:"🫧",cE:"Moisturiser",cF:"Kosteusvoide",nE:"Lightweight Gel-Cream",nF:"Kevyt geeli-voide",ing:"Hyaluronic Acid",wE:"Hydrates dry areas without clogging oily zones",wF:"Kosteuttaa kuivat alueet tukkimatta rasvaisia vyöhykkeitä",ex:[{b:"Clinique Dramatically Different Gel",d:"Dermatologist-developed, oil-free",dF:"Dermatologin kehittämä, öljytön",p:"~€32"},{b:"Kiehl's Ultra Facial Cream",d:"24hr hydration, all skin types",dF:"24h kosteutus kaikille ihotyypeille",p:"~€38"},{b:"e.l.f. Holy Hydration! Face Cream",d:"Affordable, effective gel-cream",dF:"Edullinen ja tehokas geelivoide",p:"~€12"}]},
+      {am:true,pm:false,icon:"☀️",cE:"SPF (AM only)",cF:"Aurinkosuoja (vain aamu)",nE:"Invisible SPF 50",nF:"Näkymätön aurinkosuoja SPF 50",ing:"UV Filters",wE:"Daily protection that wears well under makeup",wF:"Päivittäinen suoja, joka sopii hyvin meikin alle",ex:[{b:"Supergoop! Unseen Sunscreen SPF 40",d:"Invisible, makeup-friendly primer feel",dF:"Näkymätön, meikinpohjamainen tuntu",p:"~€38"},{b:"Altruist SPF 50 Face Fluid",d:"Lightweight, budget-friendly",dF:"Kevyt ja edullinen",p:"~€4"},{b:"ISDIN Fusion Water SPF 50",d:"Ultra-light water texture",dF:"Erittäin kevyt vesirakenne",p:"~€28"}]},
+    ]
+  },
+  sensitive_reactive:{
+    full:[
+      {am:true,pm:true,icon:"🌾",cE:"Cleanser",cF:"Puhdistusaine",nE:"Micellar Water Cleanser",nF:"Misellivesipuhdistaja",ing:"Micelles, No Fragrance",wE:"Gentlest cleanse — won't disrupt your barrier",wF:"Hellävaraisin puhdistus — ei häiritse ihon suojakerrosta",ex:[{b:"Bioderma Sensibio H2O",d:"The original sensitive skin micellar",dF:"Alkuperäinen herkän ihon misellivesi",p:"~€12"},{b:"La Roche-Posay Micellar Water Ultra",d:"For sensitive and reactive skin",dF:"Herkälle ja reaktiiviselle iholle",p:"~€14"},{b:"Garnier Micellar Cleansing Water Sensitive",d:"Gentle everyday option",dF:"Hellävarainen päivittäisvaihtoehto",p:"~€5"}]},
+      {am:true,pm:true,icon:"💚",cE:"Toner",cF:"Kasvovesi",nE:"Soothing Toner",nF:"Rauhoittava kasvovesi",ing:"Centella Asiatica, Allantoin",wE:"Calms redness and gently preps skin",wF:"Rauhoittaa punoitusta ja valmistelee ihon hellästi",ex:[{b:"Avène Thermal Spring Water",d:"Pure thermal water, instantly calming",dF:"Puhdas termaalvesi, välittömästi rauhoittava",p:"~€8"},{b:"Klairs Supple Preparation Toner",d:"Gentle hydrating toner for sensitive skin",dF:"Hellävarainen kosteuttava kasvovesi herkälle iholle",p:"~€22"},{b:"Pyunkang Yul Essence Toner",d:"Minimalist, alcohol-free formula",dF:"Minimalistinen, alkoholiton koostumus",p:"~€18"}]},
+      {am:false,pm:true,icon:"💚",cE:"PM Serum",cF:"Iltaseerumi",nE:"Centella Asiatica Serum",nF:"Centella Asiatica -seerumi",ing:"Centella Asiatica 70%, Madecassoside",wE:"Repairs barrier damage and calms redness overnight",wF:"Korjaa suojakerrosvaurioita ja rauhoittaa punoitusta yön aikana",ex:[{b:"COSRX Centella Blemish Ampule",d:"High-concentration cica for redness",dF:"Suuriannoksinen cica punoitukseen",p:"~€22"},{b:"Dr. Jart+ Cicapair Tiger Grass Serum",d:"Colour-correcting, calming treatment",dF:"Värikorjaava, rauhoittava hoito",p:"~€52"},{b:"Purito Centella Unscented Serum",d:"Fragrance-free, minimal formula",dF:"Hajusteeton, minimalistinen koostumus",p:"~€18"}]},
+      {am:true,pm:true,icon:"🌿",cE:"Moisturiser",cF:"Kosteusvoide",nE:"Ceramide Barrier Repair Cream",nF:"Keramisidi-kosteusvoide",ing:"Ceramides, Niacinamide, HA",wE:"Rebuilds skin barrier and locks in moisture",wF:"Rakentaa suojakerroksen uudelleen ja lukitsee kosteuden",ex:[{b:"CeraVe Moisturising Cream",d:"3 ceramides + hyaluronic acid, fragrance-free",dF:"3 keramisidiä + hyaluronihappo, hajusteeton",p:"~€15"},{b:"First Aid Beauty Ultra Repair Cream",d:"Intense hydration for reactive skin",dF:"Intensiivinen kosteutus reaktiiviselle iholle",p:"~€36"},{b:"Avène Cicalfate+ Restorative Cream",d:"Skin barrier repair cream",dF:"Ihon suojakerroksen korjausvoide",p:"~€18"}]},
+      {am:true,pm:false,icon:"☀️",cE:"SPF (AM only)",cF:"Aurinkosuoja (vain aamu)",nE:"Mineral SPF 50",nF:"Mineraaliaurinkosuoja SPF 50",ing:"Zinc Oxide (mineral)",wE:"Physical sunscreen — won't irritate reactive skin",wF:"Fyysinen aurinkosuoja — ei ärsytä herkkää ihoa",ex:[{b:"Altruist Mineral SPF 50",d:"Clean zinc formula, dermatologist-made",dF:"Puhdas sinkkilaadukas koostumus, dermatologin tekemä",p:"~€5"},{b:"EltaMD UV Clear SPF 46",d:"Dermatologist favourite for sensitive skin",dF:"Dermatologien suosikki herkälle iholle",p:"~€40"},{b:"Avène Mineral Fluid SPF 50+",d:"Ultra-light, fragrance-free mineral SPF",dF:"Erittäin kevyt, hajusteeton mineraaliaurinkosuoja",p:"~€22"}]},
+    ],
+    basic:[
+      {am:true,pm:true,icon:"🌾",cE:"Cleanser",cF:"Puhdistusaine",nE:"Micellar Water Cleanser",nF:"Misellivesipuhdistaja",ing:"Micelles, No Fragrance",wE:"Gentlest cleanse — won't disrupt your barrier",wF:"Hellävaraisin puhdistus — ei häiritse ihon suojakerrosta",ex:[{b:"Bioderma Sensibio H2O",d:"The original sensitive skin micellar",dF:"Alkuperäinen herkän ihon misellivesi",p:"~€12"},{b:"La Roche-Posay Micellar Water Ultra",d:"For sensitive and reactive skin",dF:"Herkälle ja reaktiiviselle iholle",p:"~€14"},{b:"Garnier Micellar Cleansing Water Sensitive",d:"Gentle everyday option",dF:"Hellävarainen päivittäisvaihtoehto",p:"~€5"}]},
+      {am:true,pm:true,icon:"💚",cE:"Toner",cF:"Kasvovesi",nE:"Soothing Toner",nF:"Rauhoittava kasvovesi",ing:"Centella Asiatica, Allantoin",wE:"Calms redness and gently preps skin",wF:"Rauhoittaa punoitusta ja valmistelee ihon hellästi",ex:[{b:"Avène Thermal Spring Water",d:"Pure thermal water, instantly calming",dF:"Puhdas termaalvesi, välittömästi rauhoittava",p:"~€8"},{b:"Klairs Supple Preparation Toner",d:"Gentle hydrating toner",dF:"Hellävarainen kosteuttava kasvovesi",p:"~€22"},{b:"Pyunkang Yul Essence Toner",d:"Minimalist, alcohol-free formula",dF:"Minimalistinen, alkoholiton koostumus",p:"~€18"}]},
+      {am:true,pm:true,icon:"🌿",cE:"Moisturiser",cF:"Kosteusvoide",nE:"Ceramide Barrier Repair Cream",nF:"Keramisidi-kosteusvoide",ing:"Ceramides, Niacinamide",wE:"Rebuilds skin barrier and locks in moisture",wF:"Rakentaa suojakerroksen uudelleen ja lukitsee kosteuden",ex:[{b:"CeraVe Moisturising Cream",d:"3 ceramides + hyaluronic acid, fragrance-free",dF:"3 keramisidiä + hyaluronihappo, hajusteeton",p:"~€15"},{b:"First Aid Beauty Ultra Repair Cream",d:"Intense hydration for reactive skin",dF:"Intensiivinen kosteutus reaktiiviselle iholle",p:"~€36"},{b:"Avène Cicalfate+ Restorative Cream",d:"Skin barrier repair cream",dF:"Ihon suojakerroksen korjausvoide",p:"~€18"}]},
+      {am:true,pm:false,icon:"☀️",cE:"SPF (AM only)",cF:"Aurinkosuoja (vain aamu)",nE:"Mineral SPF 50",nF:"Mineraaliaurinkosuoja SPF 50",ing:"Zinc Oxide (mineral)",wE:"Physical sunscreen — won't irritate reactive skin",wF:"Fyysinen aurinkosuoja — ei ärsytä herkkää ihoa",ex:[{b:"Altruist Mineral SPF 50",d:"Clean zinc formula, dermatologist-made",dF:"Puhdas sinkkilaadukas koostumus, dermatologin tekemä",p:"~€5"},{b:"EltaMD UV Clear SPF 46",d:"Dermatologist favourite for sensitive skin",dF:"Dermatologien suosikki herkälle iholle",p:"~€40"},{b:"Avène Mineral Fluid SPF 50+",d:"Ultra-light, fragrance-free mineral SPF",dF:"Erittäin kevyt, hajusteeton mineraaliaurinkosuoja",p:"~€22"}]},
+    ]
+  }
+};
+
+const PROFILES={
+  oily_acne:{tE:"Oily &amp; <em>Acne-Prone</em>",tF:"Rasvainen &amp; <em>Akneherkkyys</em>",dE:"Your skin produces excess sebum, leading to clogged pores and breakouts. With the right routine focused on balancing oil and gentle exfoliation, you can achieve clear, healthy-looking skin.",dF:"Ihosi tuottaa liikaa talia, mikä tukkii huokoset ja aiheuttaa finnejä. Oikealla, talintasapainoon ja hellävaraiseen kuorintaan tähtäävällä rutiinilla ihosi voi olla kirkas ja terve.",tgsE:["Excess Sebum","Prone to Breakouts","Large Pores","Needs Balance"],tgsF:["Liiallinen tali","Akneherkkä","Isot huokoset","Tarvitsee tasapainoa"]},
+  dry_aging:{tE:"Dry &amp; <em>Dehydrated</em>",tF:"Kuiva &amp; <em>Nestehukkainen</em>",dE:"Your skin lacks moisture and natural oils, which can accelerate fine lines. A rich, nourishing routine focused on hydration and barrier repair will transform your complexion.",dF:"Ihostasi puuttuvat kosteus ja luonnolliset öljyt, mikä voi nopeuttaa juonteiden syntymistä. Runsas, ravitsemiseen ja suojakerroksen korjaamiseen keskittyvä rutiini muuttaa ihosi.",tgsE:["Low Moisture","Tight Feeling","Fine Lines","Needs Nourishment"],tgsF:["Vähän kosteutta","Kireä tunne","Hienot juonteet","Tarvitsee ravintoa"]},
+  combination_normal:{tE:"Combination &amp; <em>Balanced</em>",tF:"Sekaiho &amp; <em>Tasapainoinen</em>",dE:"You have the classic T-zone shine with drier cheeks. A balanced routine that addresses both concerns will keep your skin looking its best.",dF:"Sinulla on tyypillinen T-vyöhykkeen kiilto kuivempien poskien kanssa. Molempiin huoliin vastaava, tasapainoinen rutiini pitää ihosi parhaimmillaan.",tgsE:["T-Zone Oiliness","Normal Cheeks","Balanced Overall","Needs Harmony"],tgsF:["T-vyöhyke rasvainen","Posket normaalit","Kokonaisuus tasapainossa","Tarvitsee harmoniaa"]},
+  sensitive_reactive:{tE:"Sensitive &amp; <em>Reactive</em>",tF:"Herkkä &amp; <em>Reaktiivinen</em>",dE:"Your skin barrier is delicate and needs gentle, fragrance-free products. Simplify your routine and focus on calming and strengthening your skin's natural defences.",dF:"Ihosi suojakerros on herkkä ja kaipaa hellävaraisia, hajusteettomia tuotteita. Yksinkertaista rutiiniasi ja keskity rauhoittamiseen sekä ihon luonnollisten puolustusmekanismien vahvistamiseen.",tgsE:["Easily Irritated","Reactive to Products","Prone to Redness","Needs Calming"],tgsF:["Ärsyyntyy herkästi","Reaktiivinen tuotteille","Punoitusherkkyys","Tarvitsee rauhoitusta"]}
+};
+
+const BUDGET_LABELS={en:{low:"Under €15",mid:"€15–€40",high:"€40–€80",luxury:"€80+"},fi:{low:"Alle 15 €",mid:"15–40 €",high:"40–80 €",luxury:"Yli 80 €"}};
+const BUDGET_MAX={low:15,mid:40,high:80,luxury:999};
+function parsePrice(s){if(!s) return 999; const m=s.replace(/[^0-9.]/g,''); return m?parseFloat(m):999;}
+function filterByBudget(ex,b){
+  const max=BUDGET_MAX[b]||999;
+  if(b==='luxury'){
+    // For luxury, return all sorted by price descending (most premium first)
+    return [...ex].sort((a,z)=>parsePrice(z.p)-parsePrice(a.p));
+  }
+  const fit=[...ex].filter(e=>parsePrice(e.p)<=max).sort((a,z)=>parsePrice(z.p)-parsePrice(a.p));
+  if(fit.length>0) return fit;
+  // No exact match — return closest (cheapest available)
+  return [[...ex].sort((a,z)=>parsePrice(a.p)-parsePrice(z.p))[0]];
+}
+
+// ─── STATE ─────────────────────────────────────────────────────────────────
+let lang='fi',answers={},currentQ=0,selVal=null,depth='full',activeTab='am',currentPK='';
+  
+// Restore results from URL hash if present (e.g. when cosmetologist clicks the link from email)
+(function restoreFromURL(){
+  // Support both ?pk=... (email links) and #pk=... (in-browser)
+  const search=window.location.search.slice(1)||window.location.hash.slice(1);
+  if(!search) return;
+  try{
+    const p=new URLSearchParams(search);
+    const pk=p.get('pk');
+    const validPKs=['oily_acne','dry_aging','combination_normal','sensitive_reactive'];
+    if(!pk||!validPKs.includes(pk)) return;
+    lang=p.get('lang')||'fi';
+    depth=p.get('depth')||'full';
+    const _qaKeys2=['feel','concern','reaction','breakouts','routine','time'];
+    const _qa={};
+    _qaKeys2.forEach(function(k){const v=p.get(k);if(v)_qa[k]=v;});
+    answers=Object.assign({budget:p.get('budget')||'luxury',age:p.get('age')||'',season:p.get('season')||'',freeComment:p.get('note')||''},_qa);
+    currentPK=pk;
+    window._restoredHash={pk,depth,budget:answers.budget,season:answers.season,age:answers.age,lang,freeComment:answers.freeComment,answers:answers};
+  } catch(e){}
+})();
+let slideDir='fwd';
+
+// ─── GLOW CANVAS ───────────────────────────────────────────────────────────
+(function(){
+  const canvas=document.getElementById('glow-canvas');
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const orbs=[
+    {x:.2,y:.2,r:.35,c:'rgba(232,196,176,.22)',vx:.0003,vy:.0002},
+    {x:.8,y:.75,r:.4,c:'rgba(201,123,90,.14)',vx:-.0002,vy:.0003},
+    {x:.6,y:.1,r:.3,c:'rgba(138,158,130,.18)',vx:.0004,vy:-.0002},
+    {x:.15,y:.8,r:.28,c:'rgba(200,169,110,.12)',vx:.0002,vy:-.0003},
+  ];
+  let t=0;
+  function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    t+=1;
+    orbs.forEach(o=>{
+      o.x+=Math.sin(t*o.vx*60)*0.0004;
+      o.y+=Math.cos(t*o.vy*60)*0.0004;
+      const x=o.x*canvas.width,y=o.y*canvas.height;
+      const r=o.r*Math.min(canvas.width,canvas.height);
+      const g=ctx.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,o.c);g.addColorStop(1,'transparent');
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ─── LANGUAGE ──────────────────────────────────────────────────────────────
+function setLang(l){
+  lang=l;
+  document.getElementById('btn-en').classList.toggle('active',l==='en');
+  document.getElementById('btn-fi').classList.toggle('active',l==='fi');
+  const x=T[l];
+  const htl1=document.getElementById('htl1'); if(htl1) htl1.textContent=x.tl1;
+  const htl2=document.getElementById('htl2'); if(htl2) htl2.textContent=x.tl2;
+  const hsub=document.getElementById('hero-sub'); if(hsub) hsub.textContent=x.hero_sub;
+  const hs1=document.getElementById('hs1'); if(hs1) hs1.textContent=x.hs1;
+  const hs2=document.getElementById('hs2'); if(hs2) hs2.textContent=x.hs2;
+  const hs3=document.getElementById('hs3'); if(hs3) hs3.textContent=x.hs3;
+  const ip=document.getElementById('intro-p'); if(ip) ip.textContent=x.intro_p;
+  const disc=document.getElementById('intro-disclaimer'); if(disc) disc.textContent=x.intro_disclaimer;
+  const bs=document.getElementById('btn-start-el'); if(bs) bs.textContent=x.btn_start;
+  const backBtn=document.getElementById('btn-back');
+  if(backBtn) backBtn.textContent='← '+x.btn_back_lbl;
+ const sbd=document.getElementById('sb-done-badge'); if(sbd) sbd.textContent=x.sb_done;
+const sbt=document.getElementById('sb-title'); if(sbt) sbt.innerHTML=x.sb_title;
+const sbdesc=document.getElementById('sb-desc'); if(sbdesc) sbdesc.textContent=x.sb_desc;
+const sbc1=document.getElementById('sbc1'); if(sbc1) sbc1.textContent=x.sbc1;
+const sbc2=document.getElementById('sbc2'); if(sbc2) sbc2.textContent=x.sbc2;
+const sbc3=document.getElementById('sbc3'); if(sbc3) sbc3.textContent=x.sbc3;
+const bp2=document.getElementById('btn-part2'); if(bp2) bp2.textContent=x.btn_part2;
+  if(!document.getElementById('quiz').classList.contains('hide')) renderQ();
+  // If results page is visible, re-render in the new language
+  const resultsEl=document.getElementById('results');
+  if(resultsEl && resultsEl.style.display!=='none' && !resultsEl.classList.contains('hide')){
+    showResults();
+  }
+}
+
+// ─── QUIZ ──────────────────────────────────────────────────────────────────
+function startQuiz(){
+  const hero=document.getElementById('hero');
+  hero.classList.add('exit');
+  setTimeout(()=>{hero.style.display='none';},900);
+  document.getElementById('quiz-header').style.display='block';
+  document.getElementById('quiz').classList.remove('hide');
+  slideDir='fwd';
+  renderQ();
+}
+
+function renderQ(){
+  const qs=Q[lang],q=qs[currentQ];
+  const sec=q.sec;
+  const secQs=qs.filter(x=>x.sec===sec);
+  const secIdx=secQs.indexOf(q)+1;
+  const secTotal=secQs.length;
+
+  const pill=document.getElementById('section-pill');
+  const fill=document.getElementById('progress-fill');
+  if(sec===1){pill.className='section-pill s1';pill.textContent=T[lang].part1_pill;fill.className='progress-fill fill-s1';}
+  else{pill.className='section-pill s2';pill.textContent=T[lang].part2_pill;fill.className='progress-fill fill-s2';}
+
+  document.getElementById('q-number').textContent=`0${secIdx} ${T[lang].q_of} 0${secTotal}`;
+  document.getElementById('q-text').textContent=q.isPhotoUpload?T[lang].photo_title:q.text;
+  document.getElementById('progress-label').textContent=`${T[lang].q_label} ${secIdx} ${T[lang].q_of} ${secTotal}`;
+  const pct=Math.round((secIdx/secTotal)*100);
+  document.getElementById('progress-pct').textContent=pct+'%';
+  fill.style.width=pct+'%';
+
+  // Back button — show if not first question
+  const backBtn=document.getElementById('btn-back');
+  backBtn.className=currentQ>0?'btn-back visible':'btn-back';
+
+  // Fun fact
+  const fw=document.getElementById('fun-fact-wrap');
+  const facts=FACTS[lang];
+  const f=facts[Math.min(currentQ, facts.length-1)];
+  if(q.isPhotoUpload){
+    fw.innerHTML='';
+    fw.style.display='none';
+  } else {
+    fw.style.display='';
+    fw.innerHTML=`<div class="fun-fact"><div class="fun-fact-icon">${f.icon}</div><div class="fun-fact-text">${f.text}</div></div>`;
+  }
+
+  const list=document.getElementById('options-list');
+  list.innerHTML='';
+  selVal=null;
+
+  if(q.isDepth){
+    // Depth cards: show a Continue button (user may want to review)
+    const grid=document.createElement('div');grid.className='depth-cards';
+    const mk=(val,icon,tk,dk,sk)=>{
+      const d=document.createElement('div');
+      const prev=answers.routineDepth||depth;
+      d.className='depth-card'+(prev===val?' selected':'');
+      d.innerHTML=`<div class="depth-icon">${icon}</div><div class="depth-title">${T[lang][tk]}</div><div class="depth-desc">${T[lang][dk]}</div><div class="depth-steps">${T[lang][sk]}</div>`;
+      d.onclick=()=>{
+        document.querySelectorAll('.depth-card').forEach(c=>c.classList.remove('selected'));
+        d.classList.add('selected');selVal=val;depth=val;
+        setTimeout(nextQuestion, 280);
+      };
+      return d;
+    };
+    grid.appendChild(mk('full','🌿','d_full_title','d_full_desc','d_full_steps'));
+    grid.appendChild(mk('basic','✦','d_basic_title','d_basic_desc','d_basic_steps'));
+    list.appendChild(grid);
+    if(answers.routineDepth) selVal=answers.routineDepth;
+
+  } else if(q.isFreeText){
+    const wrap=document.createElement('div');wrap.className='freetext-wrap';
+    wrap.innerHTML=`<textarea class="freetext-area" id="freetext-input" placeholder="${T[lang].freetext_ph}" maxlength="600">${answers.freeComment||''}</textarea><button class="freetext-skip" onclick="skipFreeText()">${T[lang].freetext_skip}</button>`;
+    list.appendChild(wrap);
+    // For free text show a Continue button inline
+    const cont=document.createElement('button');
+    cont.className='btn-next-section';cont.style.cssText='margin-top:14px;width:100%;display:block;';
+    cont.textContent=T[lang].btn_continue;
+    cont.onclick=nextQuestion;
+    list.appendChild(cont);
+    selVal='__freetext__';
+
+  } else if(q.isPhotoUpload){
+    const t=T[lang];
+    const wrap=document.createElement('div');wrap.className='photo-upload-wrap';
+    const existingB64=answers.skinPhotoB64||'';
+    wrap.innerHTML=`
+      <div class="photo-drop-zone" id="photo-drop-zone">
+        <input type="file" id="photo-file-input" accept="image/*" capture="user" />
+        <span class="photo-drop-icon">📷</span>
+        <div class="photo-drop-title">${t.photo_drop}</div>
+        <div class="photo-drop-sub">${t.photo_drop2}</div>
+      </div>
+
+      <div class="photo-preview-wrap ${existingB64?'has-photo':''}" id="photo-preview-wrap">
+        <img id="photo-preview-img" src="${existingB64}" alt="skin photo" />
+        <button class="photo-remove-btn" onclick="removePhoto()">✕</button>
+      </div>
+      <div class="photo-note">${t.photo_note}<br><br><span style="opacity:.75">${t.photo_no_note}</span></div>
+      <div class="photo-skip-row">
+        <button class="photo-skip-btn" onclick="skipPhoto()">${t.photo_skip}</button>
+      </div>
+      <button class="photo-cont-btn ${existingB64?'show':''}" id="photo-cont-btn" onclick="continueWithPhoto()">${t.photo_cont}</button>
+    `;
+    list.appendChild(wrap);
+    selVal='__photo__';
+    // Wire up file input
+    setTimeout(()=>{
+      const inp=document.getElementById('photo-file-input');
+      const zone=document.getElementById('photo-drop-zone');
+      if(inp) inp.onchange=(e)=>handlePhotoFile(e.target.files[0]);
+      if(zone){
+        zone.ondragover=(e)=>{e.preventDefault();zone.classList.add('drag-over');};
+        zone.ondragleave=()=>zone.classList.remove('drag-over');
+        zone.ondrop=(e)=>{e.preventDefault();zone.classList.remove('drag-over');if(e.dataTransfer.files[0])handlePhotoFile(e.dataTransfer.files[0]);};
+      }
+    },50);
+
+  } else {
+    // Standard options — auto advance on click
+    q.opts.forEach(o=>{
+      const div=document.createElement('div');div.className='option';
+      // Pre-select if already answered
+      if(answers[q.key]===o.v) div.classList.add('selected');
+      div.innerHTML=`<div class="option-dot"></div><span class="option-emoji">${o.e}</span><span>${o.l}</span>`;
+      div.onclick=()=>{
+        document.querySelectorAll('.option').forEach(x=>x.classList.remove('selected'));
+        div.classList.add('selected');
+        selVal=o.v;
+        setTimeout(nextQuestion, 300);
+      };
+      list.appendChild(div);
+    });
+    if(q.hasTextbox){
+      const w=document.createElement('div');w.className='routine-textarea-wrap';
+      w.innerHTML=`<label class="routine-label">${T[lang].tell_more}</label><textarea class="routine-textarea" id="routine-detail" maxlength="400" placeholder="${T[lang].txt_ph}" oninput="this.nextElementSibling.textContent=this.value.length+' / 400'">${answers.routineDetail||''}</textarea><div class="char-count">${(answers.routineDetail||'').length} / 400</div>`;
+      list.appendChild(w);
+    }
+    if(answers[q.key]) selVal=answers[q.key];
+  }
+
+  const card=document.getElementById('question-card');
+  card.className='question-card '+(slideDir==='fwd'?'slide-fwd':'slide-back');
+}
+
+function prevQuestion(){
+  if(currentQ===0) return;
+  if(currentQ===PART1_COUNT){
+    document.getElementById('quiz').classList.add('hide');
+    document.getElementById('section-break').classList.add('show');
+    return;
+  }
+  slideDir='back';
+  currentQ--;
+  renderQ();
+}
+
+function skipFreeText(){answers.freeComment='';nextQuestion();}
+
+function handlePhotoFile(file){
+  if(!file||!file.type.startsWith('image/')) return;
+  if(file.size>10*1024*1024){alert(lang==='fi'?'Kuva on liian suuri (max 10 Mt)':'Image too large (max 10 MB)');return;}
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    const b64=e.target.result; // full data URL
+    answers.skinPhotoB64=b64;
+    const prev=document.getElementById('photo-preview-wrap');
+    const img=document.getElementById('photo-preview-img');
+    const zone=document.getElementById('photo-drop-zone');
+    const btn=document.getElementById('photo-cont-btn');
+    if(img) img.src=b64;
+    if(prev) prev.classList.add('has-photo');
+    if(zone) zone.style.display='none';
+    if(btn) btn.classList.add('show');
+  };
+  reader.readAsDataURL(file);
+}
+
+function removePhoto(){
+  answers.skinPhotoB64=null;
+  const prev=document.getElementById('photo-preview-wrap');
+  const zone=document.getElementById('photo-drop-zone');
+  const btn=document.getElementById('photo-cont-btn');
+  const inp=document.getElementById('photo-file-input');
+  if(prev) prev.classList.remove('has-photo');
+  if(zone) zone.style.display='';
+  if(btn) btn.classList.remove('show');
+  if(inp) inp.value='';
+}
+
+function skipPhoto(){answers.skinPhotoB64=null;nextQuestion();}
+function continueWithPhoto(){nextQuestion();}
+
+function nextQuestion(){
+  if(!selVal) return;
+  slideDir='fwd';
+  const qs=Q[lang],q=qs[currentQ];
+  if(q.isFreeText){const ta=document.getElementById('freetext-input');answers.freeComment=ta?ta.value.trim():'';}
+  else if(q.isPhotoUpload){/* photo stored in answers.skinPhotoB64 */}
+  else answers[q.key]=selVal;
+  const det=document.getElementById('routine-detail');
+  if(det) answers.routineDetail=det.value.trim();
+  if(q.sec===1&&currentQ===PART1_COUNT-1){
+    document.getElementById('quiz').classList.add('hide');
+    document.getElementById('section-break').classList.add('show');
+    return;
+  }
+  currentQ++;
+  if(currentQ<qs.length) renderQ(); else showResults();
+}
+
+function goBackFromBreak(){
+  document.getElementById('section-break').classList.remove('show');
+  currentQ=PART1_COUNT-1;
+  document.getElementById('quiz').classList.remove('hide');
+  document.getElementById('quiz-header').style.display='block';
+  slideDir='back';
+  renderQ();
+}
+
+function startPart2(){
+  document.getElementById('section-break').classList.remove('show');
+  currentQ=PART1_COUNT;
+  document.getElementById('quiz').classList.remove('hide');
+  slideDir='fwd';
+  renderQ();
+}
+
+// ─── RESULTS ───────────────────────────────────────────────────────────────
+function showResults(){
+  document.getElementById('quiz').classList.add('hide');
+  document.getElementById('quiz-header').style.display='none';
+  const res=document.getElementById('results');
+  res.classList.remove('hide');res.style.display='block';
+
+  const {feel,concern,reaction}=answers;
+  let pk;
+  // If currentPK is already set (e.g. language switch or hash restore), keep it
+  if(currentPK){
+    pk=currentPK;
+  } else {
+    if(reaction==='reactive'||concern==='sensitive') pk='sensitive_reactive';
+    else if(feel==='oily'&&(concern==='acne'||answers.breakouts==='always'||answers.breakouts==='hormonal')) pk='oily_acne';
+    else if(feel==='dry'||concern==='aging') pk='dry_aging';
+    else pk='combination_normal';
+    currentPK=pk;
+  }
+
+  const pr=PROFILES[pk],fi=lang==='fi';
+
+  // ── Persona card (editorial dark style) ──
+  const persona=PERSONAS[pk];
+  const pd=fi?persona.fi:persona.en;
+  document.getElementById('persona-wrap').innerHTML=`
+    <div class="persona-card">
+      <div class="persona-emoji-badge">${persona.emoji}</div>
+      <div class="persona-eyebrow">${T[lang].persona_label}</div>
+      <div class="persona-name"><em>${pd.name}</em></div>
+      <div class="persona-desc">${pd.desc}</div>
+      <button class="persona-share" onclick="sharePersona('${pk}')">↗ ${fi?'Jaa persoonasi':'Share your persona'}</button>
+    </div>`;
+
+  // ── Profile card (big editorial type) ──
+  document.getElementById('profile-type').innerHTML=fi?pr.tF:pr.tE;
+  document.getElementById('profile-desc').textContent=fi?pr.dF:pr.dE;
+  document.getElementById('profile-tags').innerHTML=(fi?pr.tgsF:pr.tgsE).map(t=>`<span class="tag">${t}</span>`).join('');
+  document.getElementById('lbl-profile').textContent=T[lang].lbl_profile;
+  document.getElementById('lbl-routine-title').textContent=T[lang].lbl_routine_title;
+  document.getElementById('lbl-apply-order').textContent=T[lang].lbl_apply_order;
+  document.getElementById('lbl-curated').textContent=T[lang].lbl_curated;
+  document.getElementById('btn-retake-el').textContent=T[lang].btn_retake;
+
+  const season=getSeason();
+  const seasonIcons={spring:'🌱',summer:'🌞',autumn:'🍂',winter:'❄️'};
+  const budgetLabel=BUDGET_LABELS[lang][answers.budget]||'';
+  document.getElementById('profile-badges').innerHTML=
+    `<span class="pbadge routine">${depth==='full'?T[lang].badge_full:T[lang].badge_basic}</span>`+
+    (budgetLabel?`<span class="pbadge budget">${T[lang].budget_badge}${budgetLabel}</span>`:'')+
+    `<span class="pbadge season">${seasonIcons[season]} ${season.charAt(0).toUpperCase()+season.slice(1)}</span>`;
+
+  if(answers.routineDetail){
+    const sp=document.getElementById('skin-profile');
+    if(!document.getElementById('rdn')){
+      const n=document.createElement('div');n.id='rdn';
+      n.style.cssText='margin-top:16px;padding:14px 16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:12px;font-size:13px;color:rgba(255,255,255,.7);font-style:italic;line-height:1.6;';
+      n.innerHTML=`<span style="font-style:normal;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--blush);display:block;margin-bottom:6px;">${T[lang].routine_notes}</span>${answers.routineDetail}`;
+      sp.appendChild(n);
+    }
+  }
+
+  // Radar chart removed
+
+  const stips=SEASONAL[pk][lang];
+  const stip=stips[season];
+  document.getElementById('seasonal-wrap').innerHTML=`
+    <div class="seasonal-tip">
+      <div class="seasonal-tip-icon">${seasonIcons[season]}</div>
+      <div><div class="seasonal-tip-label">${T[lang].seasonal_label}</div><div class="seasonal-tip-text">${stip}</div></div>
+    </div>`;
+
+  // Download button label
+  const dlBtn=document.getElementById('btn-download');
+  if(dlBtn) dlBtn.textContent=lang==='fi'?'⬇ Lataa rutiinini':'⬇ Download My Routine';
+
+  // AM/PM tab labels
+  const tabAmLabel=document.getElementById('tab-am-label'); if(tabAmLabel) tabAmLabel.textContent=lang==='fi'?'Aamu':'Morning';
+  const tabPmLabel=document.getElementById('tab-pm-label'); if(tabPmLabel) tabPmLabel.textContent=lang==='fi'?'Ilta':'Evening';
+  const tabAmDesc=document.getElementById('tab-am-desc'); if(tabAmDesc) tabAmDesc.textContent=lang==='fi'?'Suojaa & valmistele':'Protect & prep';
+  const tabPmDesc=document.getElementById('tab-pm-desc'); if(tabPmDesc) tabPmDesc.textContent=lang==='fi'?'Korjaa & palauta':'Repair & restore';
+
+  renderProducts(pk);
+
+  // Ingredient conflicts
+  const conflicts=CONFLICTS[pk][lang];
+  document.getElementById('conflicts-wrap').innerHTML=`
+    <div class="conflicts-box">
+      <div class="conflicts-label">${T[lang].conflicts_label}</div>
+      ${conflicts.map(c=>`<div class="conflict-item">${c}</div>`).join('')}
+    </div>`;
+
+  // Chat
+  document.getElementById('chat-title').textContent=T[lang].chat_title;
+  document.getElementById('chat-sub').textContent=T[lang].chat_sub;
+  // Consultant section labels
+  if(document.getElementById('consultant-title')) document.getElementById('consultant-title').textContent=T[lang].consultant_title;
+  if(document.getElementById('consultant-sub')) document.getElementById('consultant-sub').textContent=T[lang].consultant_sub;
+  if(document.getElementById('consultant-name')) document.getElementById('consultant-name').placeholder=T[lang].consultant_name_ph;
+  if(document.getElementById('consultant-email')) document.getElementById('consultant-email').placeholder=T[lang].consultant_email_ph;
+  if(document.getElementById('consultant-msg')) document.getElementById('consultant-msg').placeholder=T[lang].consultant_msg_ph;
+  if(document.getElementById('consultant-btn')) document.getElementById('consultant-btn').textContent=T[lang].consultant_btn;
+  if(document.getElementById('consent-label')) document.getElementById('consent-label').textContent=T[lang].consent_label;
+  const cb=document.getElementById('consultant-consent');
+  if(cb){cb.checked=false;document.getElementById('consultant-btn').disabled=true;}
+  if(document.getElementById('consultant-ok')) document.getElementById('consultant-ok').textContent=T[lang].consultant_ok;
+  
+  document.getElementById('chat-send-btn').textContent=T[lang].chat_send;
+  document.getElementById('chat-messages').innerHTML='';
+
+  // Suggested questions
+  const suggestions=fi
+    ?['Voinko käyttää retinolia joka yö?','Mihin järjestykseen tuotteet?','Mitä välttää yhdistämistä?','Kuinka pian näen tuloksia?']
+    :['Can I use retinol every night?','What order do I apply products?','What ingredients to avoid mixing?','How soon will I see results?'];
+  document.getElementById('chat-suggestions').innerHTML=suggestions.map(s=>`<button class="chat-suggestion" onclick="askSuggestion('${s}')">${s}</button>`).join('');
+
+  window._glowContext={pk,depth,budget:answers.budget,age:answers.age,lang,freeComment:answers.freeComment,season,skinPhotoB64:answers.skinPhotoB64||null};
+
+  // Encode results into URL query param for email-safe sharing
+  const _rp=new URLSearchParams();
+  _rp.set('pk',pk);
+  _rp.set('depth',depth);
+  _rp.set('budget',answers.budget||'luxury');
+  _rp.set('season',season||'');
+  _rp.set('age',answers.age||'');
+  _rp.set('lang',lang);
+  if(answers.freeComment) _rp.set('note',answers.freeComment);
+  // Store all quiz answers so cosm view can show them
+  const _qaKeys=['feel','concern','reaction','breakouts','routine','time'];
+  _qaKeys.forEach(function(k){if(answers[k]) _rp.set(k,answers[k]);});
+  history.replaceState(null,'','?'+_rp.toString()+'#r');
+}
+
+function renderProducts(pk){
+  const fi=lang==='fi';
+  const prods=PRODS[pk][depth];
+  const budget=answers.budget||'luxury';
+  const filtered=prods.filter(p=>activeTab==='am'?p.am:p.pm);
+  // Map category to colour bar class
+  const typeBar=(cat)=>{
+    const c=cat.toLowerCase();
+    if(c.includes('clean')) return 'bar-cleanser';
+    if(c.includes('ton')) return 'bar-toner';
+    if(c.includes('ser')) return 'bar-serum';
+    if(c.includes('moist')||c.includes('cream')) return 'bar-moisturiser';
+    if(c.includes('spf')||c.includes('sun')) return 'bar-spf';
+    if(c.includes('eye')) return 'bar-eye';
+    if(c.includes('mask')) return 'bar-mask';
+    if(c.includes('oil')) return 'bar-oil';
+    if(c.includes('exfol')||c.includes('acid')) return 'bar-exfoliant';
+    return 'bar-treatment';
+  };
+  document.getElementById('products-grid').innerHTML=filtered.map((p,i)=>{
+    const fex=filterByBudget(p.ex,budget);
+    const noMatch=fex.length===1&&parsePrice(fex[0].p)>BUDGET_MAX[budget];
+    const budgetNote=noMatch?`<div style="font-size:11px;color:var(--rose);margin-bottom:10px;font-style:italic;">${T[lang].no_budget_note}</div>`:'';
+    const cat=fi?p.cF:p.cE;
+    const howToUse={
+      en:{'Cleanser':'Massage onto damp skin, then rinse thoroughly with lukewarm water.','Toner':'Apply to a cotton pad or pat directly onto clean skin.','Toner/Essence':'Pat gently into clean skin with fingertips until absorbed.','AM Serum':'Apply 2–3 drops to clean skin before moisturiser each morning.','PM Serum':'Apply 2–3 drops to clean skin before moisturiser each evening.','PM Treatment':'Apply a pea-sized amount to clean skin in the evening, avoiding the eye area.','Moisturiser':'Warm a small amount between fingertips and press gently into skin.','SPF (AM only)':'Apply generously as your last morning step; reapply every 2 hours in the sun.'},
+      fi:{'Puhdistusaine':'Hiero kostealle iholle ja huuhtele haalealla vedellä.','Kasvovesi':'Levitä vanupuikolla tai taputtele sormenpäillä puhtaalle iholle.','Kasvovesi/Essenssi':'Taputtele sormenpäillä puhtaalle iholle, kunnes imeytyy.','Aamuseerumi':'Levitä 2–3 tippaa puhtaalle iholle ennen kosteusvoiteen joka aamu.','Iltaseerumi':'Levitä 2–3 tippaa puhtaalle iholle ennen kosteusvoiteen joka ilta.','Yöhoito':'Levitä herneen kokoinen määrä puhtaalle iholle illalla, vältä silmänaluetta.','Kosteusvoide':'Lämmitä pieni määrä sormenpäissä ja paina hellävaraisesti iholle.','Aurinkosuoja (vain aamu)':'Levitä runsaasti viimeisenä aamuaskeleena ja uusi 2 tunnin välein auringossa.'}
+    };
+    const how=(fi?howToUse.fi:howToUse.en)[cat]||'';
+    return `<div class="product-card" id="pc${i}" onclick="tc(${i})">
+      <div class="product-type-bar ${typeBar(cat)}"></div>
+      <div class="product-card-top">
+        <div class="product-icon">${p.icon}</div>
+        <div class="product-info">
+          <div class="product-category">${cat}</div>
+          <div class="product-name">${fi?p.nF:p.nE}</div>
+          <div class="product-why">${fi?p.wF:p.wE}</div>
+          ${how?`<div class="product-how">${how}</div>`:''}
+          <span class="ingredient-tag">✦ ${p.ing}</span>
+        </div>
+        <div class="product-arrow">›</div>
+      </div>
+      <div class="examples-drawer" id="dr${i}">
+        <div class="examples-inner">
+          <div class="examples-label">${T[lang].examples_lbl}</div>
+          ${budgetNote}
+          <div class="example-items">${fex.map(e=>`<div class="example-item"><div class="example-brand"><div class="example-brand-name">${e.b}</div><div class="example-brand-desc">${fi&&e.dF?e.dF:e.d}</div></div><div class="example-price">${e.p}</div></div>`).join('')}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function switchTab(tab){
+  activeTab=tab;
+  document.getElementById('tab-am').classList.toggle('active',tab==='am');
+  document.getElementById('tab-pm').classList.toggle('active',tab==='pm');
+  renderProducts(currentPK);
+  // scroll to products
+  document.getElementById('products-grid').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function tc(i){
+  document.getElementById('pc'+i).classList.toggle('open');
+  document.getElementById('dr'+i).classList.toggle('open');
+}
+
+function isMobile(){
+  return /Android|iPhone|iPad|iPod|Opera Mini|IEMobile|WPDesktop/i.test(navigator.userAgent);
+}
+
+function sharePersona(pk){
+  const fi=lang==='fi';
+  const p=PERSONAS[pk];
+  const name=fi?p.fi.name:p.en.name;
+  const txt=fi?p.fi.share:p.en.share;
+  const url=window.location.href;
+  const encUrl=encodeURIComponent(url);
+  const encTxt=encodeURIComponent(txt+' '+url);
+  const mobile=isMobile();
+
+  const existing=document.getElementById('share-sheet-overlay');
+  if(existing) existing.remove();
+
+  // Build the canvas preview first
+  const previewCanvas=buildPersonaCanvas(pk);
+  const previewDataUrl=previewCanvas.toDataURL('image/png');
+
+  const overlay=document.createElement('div');
+  overlay.className='share-sheet-overlay';
+  overlay.id='share-sheet-overlay';
+  overlay.onclick=(e)=>{if(e.target===overlay)overlay.remove();};
+
+  const igAction=mobile
+    ?`navigator.clipboard.writeText(${JSON.stringify(txt+' '+url)}).then(()=>{const a=document.createElement('a');a.href='instagram://story-camera';a.click();});document.getElementById('share-sheet-overlay').remove();`
+    :`window.open('https://www.instagram.com/','_blank');navigator.clipboard.writeText(${JSON.stringify(txt+' '+url)});document.getElementById('share-sheet-overlay').remove();`;
+  const waAction=`window.open('https://wa.me/?text=${encTxt}','_blank');document.getElementById('share-sheet-overlay').remove();`;
+
+  const tikTokBtn=mobile?`
+    <button class="share-option" onclick="window._tikTokShare()">
+      <div class="share-option-icon" style="background:#010101">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.32 6.32 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.75a4.85 4.85 0 0 1-1.01-.06z"/></svg>
+      </div>
+      <span class="share-option-label">TikTok</span>
+    </button>` : '';
+
+  const fbBtn=mobile?`
+    <button class="share-option" onclick="(function(){window.open('https://www.facebook.com/sharer/sharer.php?u=${encUrl}','_blank');document.getElementById('share-sheet-overlay').remove();})()">
+      <div class="share-option-icon" style="background:#1877f2">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+      </div>
+      <span class="share-option-label">Facebook</span>
+    </button>` : '';
+
+  const igLabel=mobile?'Instagram':(fi?'Instagram (kopioi teksti)':'Instagram (copies text)');
+  const cols=mobile?'repeat(3,1fr)':'repeat(2,1fr)';
+
+  window._igShare=function(){eval(igAction);};
+window._waShare=function(){window.open('https://wa.me/?text='+encTxt,'_blank');document.getElementById('share-sheet-overlay').remove();};
+window._copyLink=function(){navigator.clipboard.writeText(url).then(()=>alert(fi?'Linkki kopioitu!':'Link copied!'));document.getElementById('share-sheet-overlay').remove();};
+  window._tikTokShare=function(){navigator.clipboard.writeText(txt+' '+url).then(()=>{const a=document.createElement('a');a.href='tiktok://';a.click();});document.getElementById('share-sheet-overlay').remove();};
+  overlay.innerHTML=`
+    <div class="share-sheet" style="max-height:90vh;overflow-y:auto;">
+<div style="display:flex;justify-content:flex-end;margin-bottom:4px;">
+  <button onclick="document.querySelector('.share-sheet-overlay').remove()" style="background:none;border:none;font-size:24px;cursor:pointer;color:var(--bark);padding:0 4px;">✕</button>
+</div>
+<div class="share-sheet-title">${fi?'Jaa persoonasi':'Share your persona'}</div>
+      <div style="display:flex;justify-content:center;margin-bottom:20px;">
+        <img src="${previewDataUrl}" style="width:160px;border-radius:16px;box-shadow:0 8px 32px rgba(44,26,14,.18);display:block;" />
+      </div>
+
+      <div class="share-options" style="grid-template-columns:${cols}">
+        <button class="share-option" oonclick="window._igShare()">
+          <div class="share-option-icon" style="background:linear-gradient(135deg,#f09433 0%,#e6683c 25%,#dc2743 50%,#cc2366 75%,#bc1888 100%)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="white" stroke="none"/></svg>
+          </div>
+          <span class="share-option-label">${igLabel}</span>
+        </button>
+        <button class="share-option" onclick="window._waShare()">
+          <div class="share-option-icon" style="background:#25d366">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.124.558 4.121 1.535 5.856L0 24l6.29-1.649A11.934 11.934 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.886 0-3.65-.51-5.166-1.4l-.371-.22-3.844 1.007 1.026-3.742-.242-.385A9.937 9.937 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+          </div>
+          <span class="share-option-label">WhatsApp</span>
+        </button>
+        ${tikTokBtn}
+        ${fbBtn}
+        <button class="share-option" onclick="downloadPersonaCard('${pk}')">
+          <div class="share-option-icon" style="background:linear-gradient(135deg,var(--rose),var(--clay))">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <span class="share-option-label">${fi?'Lataa kuva':'Download image'}</span>
+        </button>
+<button class="share-option" onclick="window._copyLink()">
+<div class="share-option-icon" style="background:var(--bark)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </div>
+          <span class="share-option-label">${fi?'Kopioi linkki':'Copy link'}</span>
+        </button>
+      </div>
+      <button class="share-cancel" onclick="document.getElementById('share-sheet-overlay').remove()">${fi?'Peruuta':'Cancel'}</button>
+    </div>`;
+
+  document.body.appendChild(overlay);
+}
+function buildPersonaCanvas(pk){
+  const fi=lang==='fi';
+  const p=PERSONAS[pk];
+  const name=fi?p.fi.name:p.en.name;
+  const desc=fi?p.fi.desc:p.en.desc;
+  const emoji=p.emoji;
+  const ctx2=window._glowContext||{};
+  const budget=ctx2.budget||'luxury';
+  const season=ctx2.season||'';
+  const depth=ctx2.depth||'full';
+
+  const skinTypeNames={oily_acne:'Rasvainen & akneherkkyys',dry_aging:'Kuiva & nestehukkainen',combination_normal:'Sekaiho & tasapainoinen',sensitive_reactive:'Herkkä & reaktiivinen'};
+  const skinTypeNamesEN={oily_acne:'Oily & Acne-Prone',dry_aging:'Dry & Dehydrated',combination_normal:'Combination & Balanced',sensitive_reactive:'Sensitive & Reactive'};
+  const skinType=fi?(skinTypeNames[pk]||pk):(skinTypeNamesEN[pk]||pk);
+  const budgetMapFI={low:'Edullinen',mid:'Keskiluokka',high:'Premium',luxury:'Luksus'};
+  const budgetMapEN={low:'Budget',mid:'Mid-range',high:'Premium',luxury:'Luxury'};
+  const budgetLabel=fi?(budgetMapFI[budget]||''):(budgetMapEN[budget]||'');
+  const seasonFI={spring:'Kevät',summer:'Kesä',autumn:'Syksy',winter:'Talvi'};
+  const seasonEN={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'};
+  const seasonLabel=fi?(seasonFI[season]||season):(seasonEN[season]||season);
+  const depthLabel=fi?(depth==='full'?'Täysi rutiini':'Perusrutiini'):(depth==='full'?'Full routine':'Basic routine');
+
+  const prods=PRODS[pk]&&PRODS[pk][depth]?PRODS[pk][depth]:[];
+  const amProds=[],pmProds=[];
+  prods.forEach(function(pr){
+    const ex=filterByBudget(pr.ex,budget);
+    const catFI=pr.cF||pr.cat||'';
+    const catEN=pr.cE||pr.cat||'';
+    const cat=fi?catFI:catEN;
+    if(pr.am) amProds.push(cat);
+    if(pr.pm) pmProds.push(cat);
+  });
+
+  const W=1080,H=1920;
+  const canvas=document.createElement('canvas');
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+
+  const heroH=760;
+  const heroGrad=ctx.createLinearGradient(0,0,W,heroH);
+  heroGrad.addColorStop(0,'#2e1508');
+  heroGrad.addColorStop(0.6,'#4a2210');
+  heroGrad.addColorStop(1,'#5c2e14');
+  ctx.fillStyle=heroGrad;
+  ctx.fillRect(0,0,W,heroH);
+
+  ctx.strokeStyle='rgba(200,169,110,.12)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.arc(W/2,320,280,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='rgba(200,169,110,.07)';
+  ctx.beginPath();ctx.arc(W/2,320,210,0,Math.PI*2);ctx.stroke();
+
+  ctx.fillStyle='rgba(200,169,110,.4)';
+  ctx.font='italic 36px Georgia,serif';
+  ctx.textAlign='left';
+  ctx.fillText('Skinzy',60,80);
+
+  ctx.font='200px serif';
+  ctx.textAlign='center';
+  ctx.fillText(emoji,W/2,420);
+
+  ctx.fillStyle='rgba(200,169,110,.55)';
+  ctx.font='500 30px sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText(fi?'IHOPERSOONASI':'YOUR SKIN PERSONA',W/2,540);
+
+  ctx.textAlign='center';
+  let nameSize=92;
+  ctx.font='italic 700 '+nameSize+'px Georgia,serif';
+  while(ctx.measureText(name).width>W-120 && nameSize>48){
+    nameSize-=4;
+    ctx.font='italic 700 '+nameSize+'px Georgia,serif';
+  }
+  ctx.fillStyle='#c8a96e';
+  ctx.fillText(name,W/2,640);
+
+  ctx.fillStyle='#f0e6d8';
+  ctx.beginPath();
+  ctx.ellipse(W/2,heroH+10,W*0.65,80,0,Math.PI,0);
+  ctx.fill();
+  ctx.fillRect(0,heroH+10,W,H-heroH);
+
+  ctx.fillStyle='rgba(50,25,8,.55)';
+  ctx.font='italic 34px Georgia,serif';
+  ctx.textAlign='center';
+  const descWords=desc.split(' ');
+  let line='',qy=heroH+130,qLines=[];
+  descWords.forEach(w=>{
+    const test=line+w+' ';
+    ctx.font='italic 34px Georgia,serif';
+    if(ctx.measureText(test).width>W-160&&line!==''){qLines.push(line.trim());line=w+' ';}
+    else line=test;
+  });
+  qLines.push(line.trim());
+  qLines.forEach(function(l){ctx.fillText(l,W/2,qy);qy+=52;});
+
+  const badges=[skinType,depthLabel,budgetLabel,seasonLabel].filter(Boolean);
+  const badgeY=qy+40;
+  ctx.font='500 28px sans-serif';
+  const badgePadX=32,badgeGap=16,badgeH=56;
+  let bRow1=[],bRow2=[],rowW=0;
+  badges.forEach(function(b){
+    const bw=ctx.measureText(b).width+badgePadX*2;
+    if(rowW+bw+badgeGap>W-120&&bRow1.length>0){bRow2.push({t:b,w:bw});}
+    else{bRow1.push({t:b,w:bw});rowW+=bw+badgeGap;}
+  });
+  function drawBadgeRow(row,y){
+    const totalW=row.reduce(function(s,b){return s+b.w;},0)+(row.length-1)*badgeGap;
+    let x=(W-totalW)/2;
+    row.forEach(function(b){
+      ctx.fillStyle='#3d1f08';
+      roundRect(ctx,x,y,b.w,badgeH,28);ctx.fill();
+      ctx.fillStyle='#c8a96e';
+      ctx.font='500 28px sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText(b.t,x+b.w/2,y+badgeH/2+10);
+      x+=b.w+badgeGap;
+    });
+  }
+  drawBadgeRow(bRow1,badgeY);
+  if(bRow2.length>0) drawBadgeRow(bRow2,badgeY+badgeH+badgeGap);
+
+  const divY=badgeY+(bRow2.length>0?badgeH*2+badgeGap+40:badgeH+40);
+  ctx.strokeStyle='rgba(120,70,25,.2)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(60,divY);ctx.lineTo(W-60,divY);ctx.stroke();
+
+  const colY=divY+50;
+  const colW=(W-180)/2;
+  const col1x=60,col2x=col1x+colW+60;
+
+  function drawRoutineCol(x,y,label,items){
+    ctx.fillStyle='rgba(255,255,255,.55)';
+    const cardH=80+items.length*56+40;
+    roundRect(ctx,x,y,colW,cardH,24);ctx.fill();
+    ctx.fillStyle='rgba(120,70,25,.65)';
+    ctx.font='500 28px sans-serif';
+    ctx.textAlign='left';
+    ctx.fillText(label,x+28,y+52);
+    ctx.fillStyle='rgba(50,25,8,.7)';
+    ctx.font='400 26px sans-serif';
+    items.forEach(function(item,i){ctx.fillText('· '+item,x+28,y+100+i*56);});
+  }
+
+  drawRoutineCol(col1x,colY,fi?'☀️ AAMU':'☀️ MORNING',amProds);
+  drawRoutineCol(col2x,colY,fi?'🌙 ILTA':'🌙 EVENING',pmProds);
+
+  const barY=H-100;
+  const barGrad=ctx.createLinearGradient(0,barY,W,H);
+  barGrad.addColorStop(0,'#2e1508');
+  barGrad.addColorStop(1,'#4a2210');
+  ctx.fillStyle=barGrad;
+  ctx.fillRect(0,barY,W,100);
+  ctx.fillStyle='rgba(200,169,110,.45)';
+  ctx.font='italic 32px Georgia,serif';
+  ctx.textAlign='center';
+  ctx.fillText('skinzy.netlify.app',W/2,barY+60);
+
+  function roundRect(c,x,y,w,h,r){
+    c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
+    c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
+    c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+  }
+
+  return canvas;
+}
+
+function downloadPersonaCard(pk){
+  const existing=document.getElementById('share-sheet-overlay');
+  if(existing) existing.remove();
+  const canvas=buildPersonaCanvas(pk);
+  const a=document.createElement('a');
+  a.download='skinzy-'+pk+'.png';
+  a.href=canvas.toDataURL('image/png');
+  a.click();
+}
+function downloadRoutine(){
+  const fi=lang==='fi';
+  // Use same sources as renderProducts to guarantee match
+  const pk=currentPK||(window._glowContext&&window._glowContext.pk)||'combination_normal';
+  const depth=window._glowContext&&window._glowContext.depth||'full';
+  const budget=answers.budget||(window._glowContext&&window._glowContext.budget)||'luxury';
+  const season=answers.season||(window._glowContext&&window._glowContext.season)||getSeason();
+
+  const p=PERSONAS[pk];
+  const personaName=fi?p.fi.name:p.en.name;
+  const personaDesc=fi?p.fi.desc:p.en.desc;
+  const personaEmoji=p.emoji;
+
+  const pr=PROFILES[pk];
+  const skinTypeLabel=fi?pr.tF:pr.tE;
+  const skinTags=(fi?pr.tgsF:pr.tgsE)||[];
+
+  const skinTypeNames={oily_acne:'Rasvainen & akneherkkyys',dry_aging:'Kuiva & nestehukkainen',combination_normal:'Sekaiho & tasapainoinen',sensitive_reactive:'Herkkä & reaktiivinen'};
+  const skinTypeNamesEN={oily_acne:'Oily & Acne-Prone',dry_aging:'Dry & Dehydrated',combination_normal:'Combination & Balanced',sensitive_reactive:'Sensitive & Reactive'};
+  const skinType=fi?(skinTypeNames[pk]||pk):(skinTypeNamesEN[pk]||pk);
+  const budgetMapFI={low:'Edullinen (alle 15 EUR)',mid:'Keskiluokka (15-40 EUR)',high:'Premium (40-80 EUR)',luxury:'Luksus (yli 80 EUR)'};
+  const budgetMapEN={low:'Budget (under 15 EUR)',mid:'Mid-range (15-40 EUR)',high:'Premium (40-80 EUR)',luxury:'Luxury (80 EUR+)'};
+  const budgetLabel=fi?(budgetMapFI[budget]||''):(budgetMapEN[budget]||'');
+  const seasonFI={spring:'Kevät',summer:'Kesä',autumn:'Syksy',winter:'Talvi'};
+  const seasonEN={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'};
+  const seasonLabel=fi?(seasonFI[season]||season):(seasonEN[season]||season);
+  const depthLabel=fi?(depth==='full'?'Täysi rutiini':'Perusrutiini'):(depth==='full'?'Full routine':'Basic routine');
+  const date=new Date().toLocaleDateString(fi?'fi-FI':'en-GB',{year:'numeric',month:'long',day:'numeric'});
+
+  // Seasonal tip
+  const stips=SEASONAL[pk]&&SEASONAL[pk][fi?'fi':'en'];
+  const seasonalTip=stips?stips[season]||'':'';
+  const seasonIcons={spring:'🌱',summer:'🌞',autumn:'🍂',winter:'❄️'};
+
+  // Build full product lists matching what renderProducts shows on screen
+  const prods2=PRODS[pk]&&PRODS[pk][depth]?PRODS[pk][depth]:[];
+  const amProds=[],pmProds=[];
+  prods2.forEach(function(pr){
+    const ex=filterByBudget(pr.ex,budget);
+    const cat=fi?(pr.cF||''):(pr.cE||'');
+    const prodName=fi?(pr.nF||pr.nE||''):(pr.nE||''); // generic name as shown on screen
+    const ing=pr.ing||'';
+    const why=fi?(pr.wF||pr.wE||''):(pr.wE||'');
+    const icon=pr.icon||'';
+    // All matching brand examples (same as drawer on screen)
+    const examples=ex.map(function(e){return {brand:e.b,desc:fi&&e.dF?e.dF:e.d,price:e.p};});
+    if(pr.am) amProds.push({cat,prodName,ing,why,icon,examples});
+    if(pr.pm) pmProds.push({cat,prodName,ing,why,icon,examples});
+  });
+
+  // Remove existing preview
+  const existing=document.getElementById('pdf-preview-overlay');
+  if(existing) existing.remove();
+
+  function buildProdPreviewHTML(list){
+    return list.map(function(item){
+      const exHTML=item.examples.map(function(e){
+        return '<div class="ppc-item-ex"><span class="ppc-item-brand">'+e.brand+'</span>'
+          +(e.desc?' <span class="ppc-item-desc">'+e.desc+'</span>':'')
+          +(e.price?' <span class="ppc-item-price">'+e.price+'</span>':'')+'</div>';
+      }).join('');
+      return '<div class="ppc-item"><div class="ppc-item-cat">'+item.icon+' '+item.cat+'</div>'
+        +'<div class="ppc-item-name">'+item.prodName+'</div>'
+        +(item.ing?'<div class="ppc-item-ing">✦ '+item.ing+'</div>':'')
+        +'<div class="ppc-item-why">'+item.why+'</div>'
+        +(exHTML?'<div class="ppc-item-examples">'+exHTML+'</div>':'')
+        +'</div>';
+    }).join('');
+  }
+
+  const overlay=document.createElement('div');
+  overlay.className='pdf-preview-overlay';
+  overlay.id='pdf-preview-overlay';
+  overlay.onclick=function(e){if(e.target===overlay)overlay.remove();};
+
+  overlay.innerHTML=`
+    <div class="pdf-preview-modal">
+      <div class="pdf-preview-title">${fi?'Esikatselu':'Preview'}</div>
+      <div class="pdf-preview-sub">${fi?'Näin PDF-tiedostosi näyttää — lataa alla.':'Here is how your PDF will look — download below.'}</div>
+      <div class="pdf-preview-card">
+        <div class="ppc-label">${fi?'SKINZY — IHONHOITORUTIINISI':'SKINZY — YOUR SKINCARE ROUTINE'}</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <span style="font-size:32px">${personaEmoji}</span>
+          <div>
+            <div style="font-family:serif;font-size:22px;font-style:italic;color:#c8a96e;">${personaName}</div>
+            <div style="font-size:12px;color:rgba(255,255,255,.5);margin-top:2px;">${skinType}</div>
+          </div>
+        </div>
+        <div class="ppc-desc">${personaDesc}</div>
+        <div class="ppc-badges">
+          <span class="ppc-badge">${depthLabel}</span>
+          <span class="ppc-badge">${budgetLabel}</span>
+          ${seasonLabel?'<span class="ppc-badge">'+seasonLabel+'</span>':''}
+          <span class="ppc-badge">${date}</span>
+        </div>
+        <hr class="ppc-divider"/>
+        <div class="ppc-section">
+          <div class="ppc-section-title">☀️ ${fi?'AAMURUTIINI':'MORNING ROUTINE'}</div>
+          ${buildProdPreviewHTML(amProds)}
+        </div>
+        <hr class="ppc-divider"/>
+        <div class="ppc-section">
+          <div class="ppc-section-title">🌙 ${fi?'ILTARUTIINI':'EVENING ROUTINE'}</div>
+          ${buildProdPreviewHTML(pmProds)}
+        </div>
+        ${seasonalTip?'<hr class="ppc-divider"/><div class="ppc-section"><div class="ppc-section-title">'+(seasonIcons[season]||'🌿')+' '+(fi?'KAUSIKOHTAINEN VINKKI':'SEASONAL TIP')+'</div><div style="font-size:12px;color:rgba(255,255,255,.7);line-height:1.6;">'+seasonalTip+'</div></div>':''}
+        <hr class="ppc-divider"/>
+        <div class="ppc-footer">skinzy.netlify.app — love the skin you are in</div>
+      </div>
+      <div class="pdf-preview-actions">
+        <button class="pdf-cancel-btn" onclick="document.getElementById('pdf-preview-overlay').remove()">${fi?'Peruuta':'Cancel'}</button>
+        <button class="pdf-dl-btn" onclick="generatePDF()">⬇ ${fi?'Lataa PDF':'Download PDF'}</button>
+      </div>
+    </div>`;
+
+  document.body.appendChild(overlay);
+window._pdfData={fi,pk,personaName,personaDesc,personaEmoji,skinType,skinTypeLabel,skinTags,depthLabel,budgetLabel,seasonLabel,seasonalTip,season,seasonIcons,date,amProds,pmProds};
+}
+
+function generatePDF(){
+  const d=window._pdfData||{};
+  const fi=d.fi;
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,H=297,PAD=18;
+  let y=PAD;
+
+  // Background
+  doc.setFillColor(245,237,226);
+  doc.rect(0,0,W,H,'F');
+
+  // Top header bar
+  doc.setFillColor(44,26,14);
+  doc.rect(0,0,W,46,'F');
+
+  // Header labels
+  doc.setFontSize(8);
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(200,169,110);
+  doc.text('SKINZY',PAD,12);
+  doc.setFontSize(7);
+  doc.text('love the skin you are in',W-PAD,12,{align:'right'});
+
+  // Persona name (no emoji)
+  doc.setFontSize(18);
+  doc.setFont('helvetica','bolditalic');
+  doc.setTextColor(200,169,110);
+  doc.text(d.personaName||'',PAD,26);
+
+  // Skin type
+  doc.setFontSize(9);
+  doc.setFont('helvetica','normal');
+  doc.setTextColor(180,140,90);
+  doc.text(d.skinType||'',PAD,34);
+
+  y=54;
+
+  // Persona description
+  doc.setFontSize(10);
+  doc.setFont('helvetica','italic');
+  doc.setTextColor(80,45,18);
+  const descLines=doc.splitTextToSize(d.personaDesc||'',W-PAD*2);
+  doc.text(descLines,PAD,y);
+  y+=descLines.length*5+10;
+
+  // Badges
+  const badges=[d.depthLabel,d.budgetLabel,d.seasonLabel,d.date].filter(Boolean);
+  doc.setFontSize(7.5);
+  doc.setFont('helvetica','normal');
+  let bx=PAD;
+  badges.forEach(function(b){
+    const bw=doc.getTextWidth(b)+6;
+    if(bx+bw>W-PAD){bx=PAD;y+=9;}
+    doc.setFillColor(44,26,14);
+    doc.roundedRect(bx,y,bw,6,1.5,1.5,'F');
+    doc.setTextColor(200,169,110);
+    doc.text(b,bx+3,y+4.2);
+    bx+=bw+3;
+  });
+  y+=14;
+
+  // Divider
+  doc.setDrawColor(180,130,70);
+  doc.setLineWidth(0.25);
+  doc.line(PAD,y,W-PAD,y);
+  y+=8;
+
+  // Helper: draw a product row
+  function drawProd(item){
+    if(y>H-40){doc.addPage();doc.setFillColor(245,237,226);doc.rect(0,0,W,H,'F');y=PAD;}
+    // Category label (no emoji)
+    const catText=item.cat||'';
+    doc.setFontSize(7.5);
+    doc.setFont('helvetica','normal');
+    doc.setTextColor(150,100,50);
+    doc.text(catText,PAD+2,y+4);
+    y+=7;
+    // Product name
+    const nameLines=doc.splitTextToSize(item.prodName||'',W-PAD*2-4);
+    doc.setFontSize(10);
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(44,26,14);
+    doc.text(nameLines,PAD+2,y);
+    y+=nameLines.length*5+2;
+    // Ingredients (no emoji)
+    if(item.ing){
+      const ingClean=item.ing.replace(/[^\x00-\x7F]/g,'').trim();
+      if(ingClean){
+        doc.setFontSize(7.5);
+        doc.setFont('helvetica','normal');
+        doc.setTextColor(140,95,45);
+        doc.text(ingClean,PAD+2,y);
+        y+=5;
+      }
+    }
+    // Why
+    if(item.why){
+      const whyLines=doc.splitTextToSize(item.why||'',W-PAD*2-4);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica','italic');
+      doc.setTextColor(80,50,20);
+      doc.text(whyLines,PAD+2,y);
+      y+=whyLines.length*4.5+3;
+    }
+    // Brand examples
+    if(item.examples&&item.examples.length>0){
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica','bold');
+      doc.setTextColor(120,75,25);
+      doc.text(fi?'Tuotesuositukset:':'Product options:',PAD+2,y);
+      y+=5;
+      item.examples.forEach(function(e){
+        if(y>H-20){doc.addPage();doc.setFillColor(245,237,226);doc.rect(0,0,W,H,'F');y=PAD;}
+        doc.setFontSize(8);
+        doc.setFont('helvetica','bold');
+        doc.setTextColor(60,35,12);
+        doc.text('- '+e.brand,PAD+6,y);
+        if(e.price){doc.setTextColor(160,100,40);doc.text(e.price,W-PAD,y,{align:'right'});}
+        y+=4.5;
+        if(e.desc){
+          const dLines=doc.splitTextToSize(e.desc||'',W-PAD*2-12);
+          doc.setFont('helvetica','normal');
+          doc.setTextColor(100,65,30);
+          doc.setFontSize(7.5);
+          doc.text(dLines,PAD+6,y);
+          y+=dLines.length*4+1;
+        }
+        y+=1;
+      });
+      y+=2;
+    }
+    // Separator
+    doc.setDrawColor(220,200,175);
+    doc.setLineWidth(0.15);
+    doc.line(PAD,y,W-PAD,y);
+    y+=6;
+  }
+
+  // AM section
+  doc.setFontSize(9);
+  doc.setFont('helvetica','bold');
+  doc.setTextColor(120,75,25);
+  doc.text(fi?'AAMURUTIINI':'MORNING ROUTINE',PAD,y);
+  y+=8;
+  d.amProds.forEach(drawProd);
+
+  y+=4;
+  if(y>H-40){doc.addPage();doc.setFillColor(245,237,226);doc.rect(0,0,W,H,'F');y=PAD;}
+  doc.setDrawColor(180,130,70);
+  doc.setLineWidth(0.25);
+  doc.line(PAD,y,W-PAD,y);
+  y+=8;
+
+  // PM section
+  doc.setFontSize(9);
+  doc.setFont('helvetica','bold');
+  doc.setTextColor(120,75,25);
+  doc.text(fi?'ILTARUTIINI':'EVENING ROUTINE',PAD,y);
+  y+=8;
+  d.pmProds.forEach(drawProd);
+
+  // Seasonal tip
+  if(d.seasonalTip){
+    y+=4;
+    if(y>H-40){doc.addPage();doc.setFillColor(245,237,226);doc.rect(0,0,W,H,'F');y=PAD;}
+    doc.setDrawColor(180,130,70);
+    doc.setLineWidth(0.25);
+    doc.line(PAD,y,W-PAD,y);
+    y+=8;
+    doc.setFontSize(9);
+    doc.setFont('helvetica','bold');
+    doc.setTextColor(120,75,25);
+    doc.text(fi?'KAUSIKOHTAINEN VINKKI':'SEASONAL TIP',PAD,y);
+    y+=7;
+    const tipLines=doc.splitTextToSize(d.seasonalTip||'',W-PAD*2);
+    doc.setFontSize(9);
+    doc.setFont('helvetica','normal');
+    doc.setTextColor(70,40,15);
+    doc.text(tipLines,PAD,y);
+    y+=tipLines.length*5+4;
+  }
+
+  // Footer
+  doc.setFillColor(44,26,14);
+  doc.rect(0,H-14,W,14,'F');
+  doc.setFontSize(7.5);
+  doc.setFont('helvetica','italic');
+  doc.setTextColor(200,169,110);
+  doc.text('skinzy.netlify.app — love the skin you are in',W/2,H-5,{align:'center'});
+
+  doc.save(fi?'Skinzy-ihonhoitorutiini.pdf':'Skinzy-skincare-routine.pdf');
+  document.getElementById('pdf-preview-overlay').remove();
+}
+
+async function sendConsultant(){
+  const name=document.getElementById('consultant-name').value.trim();
+  const email=document.getElementById('consultant-email').value.trim();
+  const msg=document.getElementById('consultant-msg').value.trim();
+  if(!msg||!email||!email.includes('@')) return;
+  if(!document.getElementById('consultant-consent').checked) return;
+  const btn=document.getElementById('consultant-btn');
+  btn.disabled=true; btn.textContent=lang==='fi'?'Lähetetään...':'Sending...';
+  const ctx=window._glowContext||{};
+  const fi=lang==='fi';
+  // Use currentPK and answers directly — same as renderProducts and downloadRoutine
+  const pk=currentPK||ctx.pk||'';
+  const depth=ctx.depth||'full';
+  const budget=answers.budget||ctx.budget||'luxury';
+
+  // Persona & skin type
+  const p=pk&&PERSONAS[pk]?PERSONAS[pk]:null;
+  const personaName=p?(fi?p.fi.name:p.en.name):'';
+  const skinTypeNames={oily_acne:'Rasvainen & akneherkkyys',dry_aging:'Kuiva & nestehukkainen',combination_normal:'Sekaiho & tasapainoinen',sensitive_reactive:'Herkkä & reaktiivinen'};
+  const skinTypeNamesEN={oily_acne:'Oily & Acne-Prone',dry_aging:'Dry & Dehydrated',combination_normal:'Combination & Balanced',sensitive_reactive:'Sensitive & Reactive'};
+  const skinType=fi?(skinTypeNames[pk]||pk):(skinTypeNamesEN[pk]||pk);
+  const budgetMapFI={low:'Edullinen (alle 15 EUR)',mid:'Keskiluokka (15-40 EUR)',high:'Premium (40-80 EUR)',luxury:'Luksus (yli 80 EUR)'};
+  const budgetMapEN={low:'Budget (under 15 EUR)',mid:'Mid-range (15-40 EUR)',high:'Premium (40-80 EUR)',luxury:'Luxury (80 EUR+)'};
+  const budgetLabel=fi?(budgetMapFI[budget]||budget):(budgetMapEN[budget]||budget);
+  const seasonFI={spring:'Kevät',summer:'Kesä',autumn:'Syksy',winter:'Talvi'};
+  const seasonEN={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'};
+  const season=answers.season||ctx.season||'';
+  const seasonLabel=fi?(seasonFI[season]||season||''):(seasonEN[season]||season||'');
+  const depthLabel=fi?(depth==='full'?'Täysi rutiini':'Perusrutiini'):(depth==='full'?'Full routine':'Basic routine');
+
+  // Build product lists
+  const prods=PRODS[pk]&&PRODS[pk][depth]?PRODS[pk][depth]:[];
+  let amLines=[],pmLines=[];
+  prods.forEach(function(pr){
+    const ex=filterByBudget(pr.ex,budget);
+    const rec=ex[0]||{};
+    const cat=fi?(pr.cF||pr.cat||''):(pr.cE||pr.cat||'');
+    const line=cat+(rec.n?' — '+rec.n:'')+(rec.p?' ('+rec.p+')':'');
+    if(pr.am) amLines.push(line);
+    if(pr.pm) pmLines.push(line);
+  });
+
+  const date=new Date().toLocaleDateString(fi?'fi-FI':'en-GB',{year:'numeric',month:'long',day:'numeric'});
+  const appUrl='https://skinzy.netlify.app';
+
+  // Compose full analysis summary to send in email
+  const analysisSummary=[
+    '=== SKINZY ANALYYSI / ANALYSIS ===',
+    'Päivämäärä / Date: '+date,
+    '',
+    'ASIAKAS / CUSTOMER',
+    'Nimi / Name: '+(name||'-'),
+    'Sähköposti / Email: '+email,
+    '',
+    'IHOANALYYSI / SKIN ANALYSIS',
+    'Ihotyyppi / Skin type: '+skinType,
+    'Persoona / Persona: '+personaName,
+    'Rutiini / Routine depth: '+depthLabel,
+    'Budjetti / Budget: '+budgetLabel,
+    'Vuodenaika / Season: '+seasonLabel,
+    (ctx.age?'Ikäryhmä / Age group: '+ctx.age:''),
+    (ctx.freeComment?'Lisäkommentti / Notes: '+ctx.freeComment:''),
+    '',
+    'AAMURUTIINI / MORNING ROUTINE',
+    amLines.map(function(l){return '  - '+l;}).join(' | '),
+    '',
+    'ILTARUTIINI / EVENING ROUTINE',
+    pmLines.map(function(l){return '  - '+l;}).join(' | '),
+    '',
+    'ASIAKKAAN VIESTI / CUSTOMER MESSAGE',
+    msg,
+    '',
+    '=== skinzy.netlify.app ==='
+  ].filter(function(l){return l!==undefined&&l!=='';}).join(' || ');
+
+  try{
+    await fetch('https://formspree.io/f/xaqpbqle',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({
+        _subject:'Skinzy — '+(name||'Asiakas')+' | '+skinType+' | '+personaName,
+        _replyto: email,
+        message: msg,
+        results_link: appUrl+'?pk='+pk+'&depth='+depth+'&budget='+budget+'&season='+season+'&age='+(answers.age||ctx.age||'')+'&lang='+lang+(ctx.freeComment?'&note='+encodeURIComponent(ctx.freeComment):''),
+        full_analysis: analysisSummary
+      })
+    });
+  }catch(e){}
+  document.getElementById('consultant-ok').classList.add('show');
+  document.getElementById('consultant-btn').disabled=true;
+  document.getElementById('consultant-msg').disabled=true;
+  document.getElementById('consultant-name').disabled=true;
+  document.getElementById('consultant-email').disabled=true;
+}
+
+function askSuggestion(q){
+  document.getElementById('chat-input').value=q;
+  sendChat();
+}
+
+async function sendChat(){
+  const input=document.getElementById('chat-input');
+  const question=input.value.trim();
+  if(!question) return;
+  input.value='';
+
+  const msgs=document.getElementById('chat-messages');
+  const btn=document.getElementById('chat-send-btn');
+  const fi=lang==='fi';
+
+  const uMsg=document.createElement('div');uMsg.className='msg user';uMsg.textContent=question;msgs.appendChild(uMsg);
+  const think=document.createElement('div');think.className='msg thinking';think.textContent=T[lang].chat_thinking;msgs.appendChild(think);
+  msgs.scrollTop=msgs.scrollHeight;btn.disabled=true;
+
+  const ctx=window._glowContext||{};
+  const pnames={oily_acne:'Oily & Acne-Prone',dry_aging:'Dry & Dehydrated',combination_normal:'Combination & Balanced',sensitive_reactive:'Sensitive & Reactive'};
+  const pnamesFI={oily_acne:'Rasvainen & Akneherkkyys',dry_aging:'Kuiva & Nestehukkainen',combination_normal:'Sekaiho & Tasapainoinen',sensitive_reactive:'Herkkä & Reaktiivinen'};
+  const pname=fi?(pnamesFI[ctx.pk]||ctx.pk):(pnames[ctx.pk]||ctx.pk);
+  const blabels={low:fi?'alle 15 €':'under €15',mid:fi?'15–40 €':'€15–40',high:fi?'40–80 €':'€40–80',luxury:fi?'yli 80 €':'€80+'};
+  const blabel=blabels[ctx.budget]||'';
+
+  const photoCtx=ctx.skinPhotoB64?(fi?' Käyttäjä on lähettänyt kuvan ihostaan — analysoi se visuaalisesti.':" The user has provided a photo of their skin — analyse it visually."):'';
+  const sys=fi
+    ?`Olet GlowIQ:n ystävällinen ihonhoitoasiantuntija. Käyttäjän tiedot: ihotyyppi=${pname}, rutiini=${ctx.depth==='full'?'täysi':'perus'}${blabel?', budjetti '+blabel:''}, vuodenaika=${ctx.season||''}${ctx.freeComment?', lisäkommentti: '+ctx.freeComment:''}${photoCtx} Vastaa lyhyesti ja lämpimästi suomeksi. Max 120 sanaa.`
+    :`You are a friendly skincare expert for GlowIQ. User profile: skin type=${pname}, routine=${ctx.depth==='full'?'full':'basics'}${blabel?', budget '+blabel:''}, season=${ctx.season||''}${ctx.freeComment?', extra note: '+ctx.freeComment:''}${photoCtx} Reply briefly and warmly in English. Max 120 words.`;
+
+  try{
+    // Build user message — include skin photo on first message if available
+    let userContent;
+    const photoB64=ctx.skinPhotoB64;
+    if(photoB64 && !window._glowPhotoSent){
+      // Extract base64 data and media type from data URL
+      const match=photoB64.match(/^data:(image\/\w+);base64,(.+)$/);
+      if(match){
+        const photoNote=fi
+          ?'Tässä on kuva ihostani. Ota se huomioon analyysissäsi ja suosituksissasi.'
+          :'Here is a photo of my skin. Please factor it into your analysis and recommendations.';
+        userContent=[
+          {type:'image',source:{type:'base64',media_type:match[1],data:match[2]}},
+          {type:'text',text:photoNote+'\n\n'+question}
+        ];
+        window._glowPhotoSent=true;
+      } else { userContent=question; }
+    } else { userContent=question; }
+
+    const r=await fetch('/.netlify/functions/claude-proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages:[{role:'user',content:userContent}]})});
+    const d=await r.json();
+    const reply=d.content?.map(c=>c.text||'').join('')||'Sorry, something went wrong.';
+    think.remove();
+    const aMsg=document.createElement('div');aMsg.className='msg ai';aMsg.textContent=reply;msgs.appendChild(aMsg);
+  }catch(e){
+    think.textContent=fi?'Jokin meni vikaan.':'Something went wrong.';think.className='msg ai';
+  }
+  btn.disabled=false;msgs.scrollTop=msgs.scrollHeight;
+}
+
+// On page load: if hash was restored, show results directly
+window.addEventListener('DOMContentLoaded',function(){
+  if(!window._restoredHash) return;
+  const r=window._restoredHash;
+  // Set globals
+  lang=r.lang;
+  depth=r.depth;
+  currentPK=r.pk;
+  answers={budget:r.budget,age:r.age,freeComment:r.freeComment,season:r.season};
+  window._glowContext={pk:r.pk,depth:r.depth,budget:r.budget,age:r.age,lang:r.lang,freeComment:r.freeComment,season:r.season,skinPhotoB64:null};
+  // Hide everything except cosm-view
+  document.getElementById('hero').style.display='none';
+  document.getElementById('quiz').classList.add('hide');
+  document.getElementById('quiz-header').style.display='none';
+  document.getElementById('results').style.display='none';
+  document.getElementById('results').classList.add('hide');
+  // Show cosmetologist view directly — no showResults() needed
+  showCosmView();
+});
+
+function showCosmView(){
+  const r=window._restoredHash||{};
+  const ctx=window._glowContext||{};
+  const pk=ctx.pk||r.pk||currentPK;
+  const fi=lang==='fi';
+  const depth=ctx.depth||r.depth||'full';
+  const budget=ctx.budget||r.budget||'luxury';
+  const season=ctx.season||r.season||'';
+  const age=ctx.age||r.age||'';
+  const note=ctx.freeComment||r.freeComment||'';
+
+  const p=PERSONAS[pk];
+  const personaName=fi?p.fi.name:p.en.name;
+  const skinTypeNames={oily_acne:'Rasvainen & akneherkkyys',dry_aging:'Kuiva & nestehukkainen',combination_normal:'Sekaiho & tasapainoinen',sensitive_reactive:'Herkkä & reaktiivinen'};
+  const skinTypeNamesEN={oily_acne:'Oily & Acne-Prone',dry_aging:'Dry & Dehydrated',combination_normal:'Combination & Balanced',sensitive_reactive:'Sensitive & Reactive'};
+  const skinType=fi?(skinTypeNames[pk]||pk):(skinTypeNamesEN[pk]||pk);
+  const budgetMapFI={low:'Edullinen (alle 15 €)',mid:'Keskiluokka (15–40 €)',high:'Premium (40–80 €)',luxury:'Luksus (yli 80 €)'};
+  const budgetMapEN={low:'Budget (under €15)',mid:'Mid-range (€15–40)',high:'Premium (€40–80)',luxury:'Luxury (€80+)'};
+  const budgetLabel=fi?(budgetMapFI[budget]||budget):(budgetMapEN[budget]||budget);
+  const seasonFI={spring:'Kevät',summer:'Kesä',autumn:'Syksy',winter:'Talvi'};
+  const seasonEN={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'};
+  const seasonLabel=fi?(seasonFI[season]||season):(seasonEN[season]||season);
+  const depthLabel=fi?(depth==='full'?'Täysi rutiini':'Perusrutiini'):(depth==='full'?'Full routine':'Basic routine');
+  const ageMapFI={young:'Alle 25',mid:'25–35',mature:'35–50',senior:'50+'};
+  const ageMapEN={young:'Under 25',mid:'25–35',mature:'35–50',senior:'50+'};
+  const ageLabel=fi?(ageMapFI[age]||age):(ageMapEN[age]||age);
+
+  // Question answer lookup — map stored values back to labels
+  const qs=Q[fi?'fi':'en'];
+  const answerRows=[];
+  const skipKeys=['routineDepth','skinPhoto','freeComment'];
+  qs.forEach(function(q){
+    if(q.isDepth||q.isPhotoUpload||q.isFreeText) return;
+    const val=answers[q.key];
+    if(!val) return;
+    const opt=q.opts.find(function(o){return o.v===val;});
+    if(opt) answerRows.push({q:q.text, a:opt.e+' '+opt.l});
+  });
+
+  // Build product list
+  const prods=PRODS[pk]&&PRODS[pk][depth]?PRODS[pk][depth]:[];
+  const amProds=[],pmProds=[];
+  prods.forEach(function(pr){
+    const ex=filterByBudget(pr.ex,budget);
+    const rec=ex[0]||{};
+    const cat=fi?(pr.cF||pr.cat||''):(pr.cE||pr.cat||'');
+    if(pr.am) amProds.push({cat:cat,name:rec.b||rec.n||'',price:rec.p||''});
+    if(pr.pm) pmProds.push({cat:cat,name:rec.b||rec.n||'',price:rec.p||''});
+  });
+
+  function prodRows(list){
+    return list.map(function(p){
+      return '<div class="cosm-prod"><div class="cosm-prod-cat">'+p.cat+'</div><div><div class="cosm-prod-name">'+p.name+'</div>'+(p.price?'<div class="cosm-prod-price">'+p.price+'</div>':'')+'</div></div>';
+    }).join('');
+  }
+
+  const qRows=answerRows.map(function(row){
+    return '<div class="cosm-qa"><div class="cosm-q">'+row.q+'</div><div class="cosm-a">'+row.a+'</div></div>';
+  }).join('');
+
+  const view=document.getElementById('cosm-view');
+  view.innerHTML=`
+    <div class="cosm-header">
+      <div class="cosm-header-label">${fi?'SKINZY — ASIAKKAAN ANALYYSI':'SKINZY — CLIENT ANALYSIS'}</div>
+      <div class="cosm-header-name">${p.emoji} ${personaName}</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.6);margin-top:4px;">${skinType}</div>
+      <div class="cosm-header-badges">
+        <span class="cosm-header-badge">${depthLabel}</span>
+        <span class="cosm-header-badge">${budgetLabel}</span>
+        ${seasonLabel?'<span class="cosm-header-badge">'+seasonLabel+'</span>':''}
+        ${ageLabel?'<span class="cosm-header-badge">'+(fi?'Ikä: ':'Age: ')+ageLabel+'</span>':''}
+      </div>
+    </div>
+
+    <div class="cosm-section">
+      <div class="cosm-section-title">${fi?'Vastaukset':'Answers'}</div>
+      ${qRows}
+      ${note?'<div class="cosm-qa"><div class="cosm-q">'+(fi?'Lisäkommentti':'Additional notes')+'</div><div class="cosm-a cosm-note">'+note+'</div></div>':''}
+    </div>
+
+    <div class="cosm-section">
+      <div class="cosm-section-title">☀️ ${fi?'Aamurutiini':'Morning routine'}</div>
+      ${prodRows(amProds)}
+    </div>
+
+    <div class="cosm-section">
+      <div class="cosm-section-title">🌙 ${fi?'Iltarutiini':'Evening routine'}</div>
+      ${prodRows(pmProds)}
+    </div>
+
+    <span class="cosm-back" onclick="document.getElementById('cosm-view').style.display='none';document.getElementById('results').style.display='block';">${fi?'← Näytä koko tulokset':'← View full results'}</span>
+  `;
+
+  document.getElementById('results').style.display='none';
+  view.style.display='block';
+  window.scrollTo(0,0);
+}
+
+function retake(){
+  answers={};currentQ=0;selVal=null;depth='full';activeTab='am';currentPK='';slideDir='fwd';window._glowPhotoSent=false;
+  const n=document.getElementById('rdn');if(n)n.remove();
+  document.getElementById('results').style.display='none';
+  document.getElementById('results').classList.add('hide');
+  document.getElementById('section-break').classList.remove('show');
+  document.getElementById('quiz').classList.add('hide');
+  document.getElementById('quiz-header').style.display='none';
+  const hero=document.getElementById('hero');
+  hero.style.display='flex';hero.classList.remove('exit');
+}
+  window.addEventListener('load', function(){ setLang('fi'); });
+</script>
+</body>
+</html>
