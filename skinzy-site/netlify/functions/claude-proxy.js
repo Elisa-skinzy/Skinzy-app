@@ -1,6 +1,31 @@
-exports.handler = async function(event) {
+// Skinzy — Claude-välityspalvelin
+// Malli ja token-raja lukitaan palvelimella, ja pyynnöt hyväksytään vain Skinzyn omasta osoitteesta,
+// jottei kukaan muu voi käyttää API-avainta.
+
+const MODEL = 'claude-sonnet-4-20250514';
+const MAX_TOKENS = 1000;
+const MAX_BODY_BYTES = 12 * 1024 * 1024; // kuva mukaan lukien
+const ALLOWED_ORIGINS = [
+  /^https:\/\/skinzy\.netlify\.app$/,
+  /^https:\/\/[a-z0-9-]+--skinzy\.netlify\.app$/, // Netlifyn esikatselut
+  /^http:\/\/localhost(:\d+)?$/
+];
+
+function originAllowed(event) {
+  const origin = event.headers.origin || event.headers.Origin || '';
+  const referer = event.headers.referer || event.headers.Referer || '';
+  const src = origin || (referer.match(/^https?:\/\/[^/]+/) || [''])[0];
+  return ALLOWED_ORIGINS.some(re => re.test(src)) ? src : null;
+}
+
+exports.handler = async function (event) {
   if (event.httpMethod !== 'POST') {
     return { statusCode: 405, body: 'Method Not Allowed' };
+  }
+
+  const origin = originAllowed(event);
+  if (!origin) {
+    return { statusCode: 403, body: JSON.stringify({ error: 'Forbidden' }) };
   }
 
   const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
@@ -8,8 +33,16 @@ exports.handler = async function(event) {
     return { statusCode: 500, body: JSON.stringify({ error: 'API key not configured' }) };
   }
 
+  if ((event.body || '').length > MAX_BODY_BYTES) {
+    return { statusCode: 413, body: JSON.stringify({ error: 'Request too large' }) };
+  }
+
   try {
-    const body = JSON.parse(event.body);
+    const body = JSON.parse(event.body || '{}');
+    const messages = Array.isArray(body.messages) ? body.messages.slice(-10) : [];
+    if (!messages.length) {
+      return { statusCode: 400, body: JSON.stringify({ error: 'No messages' }) };
+    }
 
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -19,27 +52,28 @@ exports.handler = async function(event) {
         'anthropic-version': '2023-06-01'
       },
       body: JSON.stringify({
-        model: body.model || 'claude-haiku-4-5-20251001',
-        max_tokens: body.max_tokens || 300,
-        system: body.system || '',
-        messages: body.messages || []
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system: typeof body.system === 'string' ? body.system.slice(0, 8000) : '',
+        messages
       })
     });
 
     const data = await response.json();
 
     return {
-      statusCode: 200,
+      statusCode: response.ok ? 200 : response.status,
       headers: {
         'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*'
+        'Access-Control-Allow-Origin': origin,
+        'Vary': 'Origin'
       },
       body: JSON.stringify(data)
     };
   } catch (err) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: err.message })
+      body: JSON.stringify({ error: 'Server error' })
     };
   }
 };
