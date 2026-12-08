@@ -2,9 +2,10 @@
 // Malli ja token-raja lukitaan palvelimella, ja pyynnöt hyväksytään vain Skinzyn omasta osoitteesta,
 // jottei kukaan muu voi käyttää API-avainta.
 
-const MODEL = 'claude-sonnet-4-20250514';
+// Mallin voi vaihtaa Netlifyn ympäristömuuttujalla SKINZY_MODEL.
+const MODEL = process.env.SKINZY_MODEL || 'claude-sonnet-5-5';
 const MAX_TOKENS = 1000;
-const MAX_BODY_BYTES = 12 * 1024 * 1024; // kuva mukaan lukien
+const MAX_BODY_BYTES = 5 * 1024 * 1024; // kuva pienennetään selaimessa ennen lähetystä
 const ALLOWED_ORIGINS = [
   /^https:\/\/skinzy\.netlify\.app$/,
   /^https:\/\/[a-z0-9-]+--skinzy\.netlify\.app$/, // Netlifyn esikatselut

@@ -433,6 +433,27 @@ body{background:var(--cream)}
 .seasonal-tip,.conflicts-wrap,.conflicts-box{background:#fff!important;border-color:var(--line)!important}
 .btn-download{background:#fff;color:var(--deep);border:1px solid var(--line);font-weight:500}
 .btn-download:hover{box-shadow:0 6px 20px rgba(42,41,40,.1)}
+
+/* Kuva-analyysi */
+.photo-analysis{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin:-6px 0 22px}
+.pa-head{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.pa-thumb{width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--tint)}
+.pa-eyebrow{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);font-weight:500}
+.pa-title{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--deep);line-height:1.1}
+.pa-loading{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--bark);padding:6px 0 2px}
+.pa-spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--tint);border-top-color:var(--acc);animation:paspin .9s linear infinite}
+@keyframes paspin{to{transform:rotate(360deg)}}
+.pa-list,.pa-tips{margin:0 0 12px;padding-left:18px;font-size:13px;line-height:1.6;color:var(--bark)}
+.pa-list strong{color:var(--deep);font-weight:500}
+.pa-list li,.pa-tips li{margin-bottom:4px}
+.pa-match{display:flex;gap:10px;align-items:flex-start;background:var(--tint);color:var(--tint-text);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:14px}
+.pa-match .ti{font-size:18px;margin-top:1px}
+.pa-match strong{font-weight:500}
+.pa-sub{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--bark);margin-bottom:6px;font-weight:500}
+.pa-doctor{font-size:13px;line-height:1.5;color:#7A4A1E;background:#FBF1E4;border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.pa-note,.pa-text{font-size:13px;color:var(--bark);line-height:1.6;margin:0 0 12px}
+.pa-foot{font-size:11px;color:#9A948B;line-height:1.5;border-top:1px solid var(--line);padding-top:10px}
+.pa-retry{background:var(--tint);color:var(--tint-text);border:none;border-radius:999px;padding:9px 16px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -523,6 +544,7 @@ body{background:var(--cream)}
       <div class="profile-tags" id="profile-tags"></div>
       <div class="profile-badges" id="profile-badges"></div>
     </div>
+    <div id="photo-analysis-wrap"></div>
     <!-- 2. Routine -->
     <div class="section-title" id="lbl-routine-title">Your Recommended Routine</div>
     <div id="lbl-apply-order" style="font-size:12px;color:var(--bark);font-weight:300;margin-top:2px;margin-bottom:16px;opacity:.75;">Products are listed in the correct order of application.</div>
@@ -618,7 +640,7 @@ const T={
     photo_drop:"Tap to take or upload a photo",
     photo_drop2:"JPG, PNG or HEIC · max 10 MB",
     photo_note:"<strong>Not mandatory</strong> — but a photo helps us spot things like redness, texture or pores that questionnaires can miss.",
-    photo_no_note:"If you skip, recommendations will be based only on your answers.",
+    photo_no_note:"The photo is analysed by AI (Claude, Anthropic) and is not saved. If you skip, recommendations are based only on your answers.",
     photo_skip:"Skip →",
     photo_cont:"Continue with photo →",
     photo_analysing:"Analysing your skin...",
@@ -666,7 +688,7 @@ const T={
     photo_drop:"Napauta ottaaksesi tai ladataksesi kuvan",
     photo_drop2:"JPG, PNG tai HEIC · enintään 10 Mt",
     photo_note:"<strong>Ei pakollinen</strong> — mutta kuva auttaa meitä havaitsemaan esimerkiksi punoituksen, tekstuurin tai huokoset, jotka kyselylomakkeella voi olla vaikea kuvata.",
-    photo_no_note:"Jos ohitat tämän, suositukset perustuvat vain vastauksiisi.",
+    photo_no_note:"Kuvan analysoi tekoäly (Claude, Anthropic), eikä kuvaa tallenneta. Jos ohitat tämän, suositukset perustuvat vain vastauksiisi.",
     photo_skip:"Ohita →",
     photo_cont:"Jatka kuvan kanssa →",
     photo_analysing:"Analysoidaan ihoasi...",
@@ -1156,9 +1178,11 @@ function handlePhotoFile(file){
   if(!file||!file.type.startsWith('image/')) return;
   if(file.size>10*1024*1024){alert(lang==='fi'?'Kuva on liian suuri (max 10 Mt)':'Image too large (max 10 MB)');return;}
   const reader=new FileReader();
-  reader.onload=(e)=>{
-    const b64=e.target.result; // full data URL
-    answers.skinPhotoB64=b64;
+  reader.onload=async(e)=>{
+    let b64=e.target.result; // full data URL
+    try{ b64=await shrinkPhoto(b64); }
+    catch(err){ alert(lang==='fi'?'Kuvaa ei voitu avata. Kokeile JPG- tai PNG-kuvaa.':'Could not open the image. Try a JPG or PNG.'); return; }
+    answers.skinPhotoB64=b64; window._photoAnalysis=null;
     const prev=document.getElementById('photo-preview-wrap');
     const img=document.getElementById('photo-preview-img');
     const zone=document.getElementById('photo-drop-zone');
@@ -1219,6 +1243,104 @@ function startPart2(){
   document.getElementById('quiz').classList.remove('hide');
   slideDir='fwd';
   renderQ();
+}
+
+
+// ─── KUVA-ANALYYSI (v2) ────────────────────────────────────────────────────
+// Pienennetään kuva ennen lähetystä: nopeampi, halvempi ja mahtuu palvelimen rajoihin.
+function shrinkPhoto(dataUrl,maxSide=1280,quality=0.85){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const sc=Math.min(1,maxSide/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      resolve(c.toDataURL('image/jpeg',quality));
+    };
+    img.onerror=()=>reject(new Error('decode'));
+    img.src=dataUrl;
+  });
+}
+function escHTML(t){return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function extractJSON(txt){
+  const a=txt.indexOf('{');if(a<0)return null;let d=0,inS=false,esc=false;
+  for(let i=a;i<txt.length;i++){const ch=txt[i];
+    if(inS){if(esc)esc=false;else if(ch==='\\')esc=true;else if(ch==='"')inS=false;continue;}
+    if(ch==='"')inS=true;else if(ch==='{')d++;else if(ch==='}'){d--;if(d===0){try{return JSON.parse(txt.slice(a,i+1));}catch(e){return null;}}}}
+  return null;
+}
+function photoSystemPrompt(fi,pk){
+  const names=fi?{oily_acne:'rasvoittuva ja akneherkkä',dry_aging:'kuiva ja nestehukkainen',combination_normal:'sekaiho',sensitive_reactive:'herkkä ja reaktiivinen'}
+                :{oily_acne:'oily and acne-prone',dry_aging:'dry and dehydrated',combination_normal:'combination',sensitive_reactive:'sensitive and reactive'};
+  const a=answers||{};
+  const ctx=`skin type from questionnaire: ${names[pk]||pk}; feel=${a.feel||'-'}; concern=${a.concern||'-'}; reaction=${a.reaction||'-'}; breakouts=${a.breakouts||'-'}; age=${a.age||'-'}; notes=${(a.freeComment||'').slice(0,300)}`;
+  return `You are a careful skincare assistant working with cosmetologists for the Skinzy skin analysis app. You look at ONE photo of a person's makeup-free face and describe only what is visibly apparent about the SKIN: e.g. shine/oiliness, dry or flaky areas, redness, visible pores, blemishes/breakouts, uneven tone or dark spots, texture, fine lines.
+Rules:
+- Cosmetic observations only. Never diagnose medical conditions (do not name e.g. rosacea, eczema, melasma as a fact; you may say "kannattaa näyttää ihotautilääkärille" / "worth showing a dermatologist").
+- If you see something that could need medical attention (e.g. irregular or changing mole, open wounds, severe/painful-looking inflammation, signs of infection), put a short, calm recommendation to see a doctor in "laakari"; otherwise null.
+- Do not comment on attractiveness, weight, age appearance, ethnicity or identity. Do not try to identify the person.
+- Be honest about limits: lighting, filters and camera quality affect what can be seen. If the photo is too dark/blurry/small, set "laatu":"heikko" and keep observations minimal. If there is no visible facial skin, set "laatu":"ei_ihoa" and leave lists empty.
+- Compare with the questionnaire result: "vastaavuus" is "vahvistaa" (photo supports it), "osittain" (partly) or "poikkeaa" (photo suggests something different), with one short sentence why.
+- Tips: 2–3 short, practical cosmetic tips that fit BOTH the photo and the questionnaire result. No product brand names.
+Questionnaire context: ${ctx}
+Write all text values in ${fi?'Finnish':'English'}, warm and plain, max ~25 words per value.
+Reply with ONLY this JSON, nothing else:
+{"laatu":"ok|heikko|ei_ihoa","havainnot":[{"otsikko":"","kuvaus":""}],"vastaavuus":"vahvistaa|osittain|poikkeaa","vastaavuus_teksti":"","vinkit":[""],"laakari":null}`;
+}
+function renderPhotoAnalysis(state,data){
+  const wrap=document.getElementById('photo-analysis-wrap');if(!wrap)return;
+  const fi=lang==='fi';const img=answers.skinPhotoB64;
+  if(!img){wrap.innerHTML='';return;}
+  const head=`<div class="pa-head"><img class="pa-thumb" src="${img}" alt=""><div><div class="pa-eyebrow">${fi?'Kuva-analyysi':'Photo analysis'}</div><div class="pa-title">${fi?'Mitä kuvasta näkyy':'What your photo shows'}</div></div></div>`;
+  const foot=`<div class="pa-foot"><i class="ti ti-info-circle" aria-hidden="true"></i> ${fi?'Tekoälyn arvio kuvasta, ei lääketieteellinen diagnoosi. Valaistus ja kamera vaikuttavat tulokseen. Kuvaa ei tallenneta.':'An AI estimate from your photo, not a medical diagnosis. Lighting and camera affect the result. The photo is not saved.'}</div>`;
+  if(state==='loading'){
+    wrap.innerHTML=`<div class="photo-analysis">${head}<div class="pa-loading"><span class="pa-spin"></span>${escHTML(T[lang].photo_analysing)}</div></div>`;return;
+  }
+  if(state==='error'){
+    wrap.innerHTML=`<div class="photo-analysis">${head}<p class="pa-text">${fi?'Kuva-analyysi ei onnistunut juuri nyt. Suosituksesi perustuvat vastauksiisi.':'The photo analysis did not work right now. Your recommendations are based on your answers.'}</p><button class="pa-retry" onclick="runPhotoAnalysis(true)"><i class="ti ti-refresh" aria-hidden="true"></i> ${fi?'Yritä uudelleen':'Try again'}</button>${foot}</div>`;return;
+  }
+  const d=data||{};
+  if(d.laatu==='ei_ihoa'){
+    wrap.innerHTML=`<div class="photo-analysis">${head}<p class="pa-text">${fi?'Kuvasta ei löytynyt ihoa analysoitavaksi. Voit tehdä analyysin uudelleen toisella kuvalla.':'We could not find skin to analyse in the photo. You can retake the analysis with another photo.'}</p>${foot}</div>`;return;
+  }
+  const matchTxt={vahvistaa:fi?'Kuva tukee kyselyn tulosta':'Photo supports your result',osittain:fi?'Kuva tukee tulosta osittain':'Photo partly supports your result',poikkeaa:fi?'Kuva viittaa hieman eri suuntaan':'Photo points a little differently'}[d.vastaavuus]||'';
+  const matchIc={vahvistaa:'circle-check',osittain:'adjustments',poikkeaa:'arrows-diff'}[d.vastaavuus]||'info-circle';
+  const obs=(d.havainnot||[]).slice(0,4).map(o=>`<li><strong>${escHTML(o.otsikko)}</strong>${o.kuvaus?' — '+escHTML(o.kuvaus):''}</li>`).join('');
+  const tips=(d.vinkit||[]).slice(0,3).map(t=>`<li>${escHTML(t)}</li>`).join('');
+  wrap.innerHTML=`<div class="photo-analysis">${head}
+    ${d.laatu==='heikko'?`<p class="pa-note">${fi?'Kuva on hieman epäselvä tai tumma, joten arvio on suuntaa-antava.':'The photo is a little unclear or dark, so this is a rough estimate.'}</p>`:''}
+    ${obs?`<ul class="pa-list">${obs}</ul>`:''}
+    ${matchTxt?`<div class="pa-match"><i class="ti ti-${matchIc}" aria-hidden="true"></i><div><strong>${matchTxt}</strong>${d.vastaavuus_teksti?'<br>'+escHTML(d.vastaavuus_teksti):''}</div></div>`:''}
+    ${tips?`<div class="pa-sub">${fi?'Vinkit sinulle':'Tips for you'}</div><ul class="pa-tips">${tips}</ul>`:''}
+    ${d.laakari?`<div class="pa-doctor"><i class="ti ti-stethoscope" aria-hidden="true"></i> ${escHTML(d.laakari)}</div>`:''}
+    ${foot}</div>`;
+}
+async function runPhotoAnalysis(force){
+  const img=answers.skinPhotoB64;const pk=currentPK;
+  if(!img){renderPhotoAnalysis('none');return;}
+  const key=pk+'|'+lang+'|'+img.length;
+  if(!force&&window._photoAnalysis&&window._photoAnalysis.key===key){renderPhotoAnalysis('done',window._photoAnalysis.data);return;}
+  renderPhotoAnalysis('loading');
+  const m=img.match(/^data:(image\/[a-z+.-]+);base64,(.*)$/i);
+  if(!m){renderPhotoAnalysis('error');return;}
+  try{
+    const r=await fetch('/.netlify/functions/claude-proxy',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({system:photoSystemPrompt(lang==='fi',pk),messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:m[1],data:m[2]}},
+        {type:'text',text:lang==='fi'?'Analysoi ihoni tästä kuvasta ohjeiden mukaan.':'Analyse my skin from this photo as instructed.'}]}]})});
+    const d=await r.json();
+    const txt=(d.content||[]).map(c=>c.text||'').join('');
+    const data=extractJSON(txt);
+    if(!r.ok||!data) throw new Error('bad response');
+    if(currentPK!==pk||answers.skinPhotoB64!==img) return; // käyttäjä aloitti alusta
+    window._photoAnalysis={key,data};
+    renderPhotoAnalysis('done',data);
+  }catch(e){ if(answers.skinPhotoB64===img) renderPhotoAnalysis('error'); }
+}
+function photoAnalysisSummary(){
+  const pa=window._photoAnalysis&&window._photoAnalysis.data;if(!pa)return '';
+  const obs=(pa.havainnot||[]).map(o=>o.otsikko+(o.kuvaus?': '+o.kuvaus:'')).join('; ');
+  return 'KUVA-ANALYYSI (AI) / PHOTO ANALYSIS: '+[obs,pa.vastaavuus?('vastaavuus: '+pa.vastaavuus+(pa.vastaavuus_teksti?' – '+pa.vastaavuus_teksti:'')):'',pa.laakari?('lääkärisuositus: '+pa.laakari):''].filter(Boolean).join(' | ');
 }
 
 // ─── RESULTS ───────────────────────────────────────────────────────────────
@@ -1344,6 +1466,8 @@ function showResults(){
   const _cs=document.getElementById('chat-suggestions'); if(_cs) _cs.innerHTML=suggestions.map(s=>`<button class="chat-suggestion" onclick="askSuggestion('${s}')">${s}</button>`).join('');
 
   window._glowContext={pk,depth,budget:answers.budget,age:answers.age,lang,freeComment:answers.freeComment,season,skinPhotoB64:answers.skinPhotoB64||null};
+
+  runPhotoAnalysis(false);
 
   // Encode results into URL query param for email-safe sharing
   const _rp=new URLSearchParams();
@@ -2082,6 +2206,8 @@ async function sendConsultant(){
     'ILTARUTIINI / EVENING ROUTINE',
     pmLines.map(function(l){return '  - '+l;}).join(' | '),
     '',
+    photoAnalysisSummary(),
+    '',
     'ASIAKKAAN VIESTI / CUSTOMER MESSAGE',
     msg,
     '',
@@ -2288,6 +2414,7 @@ function showCosmView(){
 }
 
 function retake(){
+  window._photoAnalysis=null;const _paw=document.getElementById('photo-analysis-wrap');if(_paw)_paw.innerHTML='';
   delete document.body.dataset.skin;
   answers={};currentQ=0;selVal=null;depth='full';activeTab='am';currentPK='';slideDir='fwd';window._glowPhotoSent=false;
   const n=document.getElementById('rdn');if(n)n.remove();
