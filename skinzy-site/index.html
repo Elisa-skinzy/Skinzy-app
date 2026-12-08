@@ -461,7 +461,12 @@ body{background:var(--cream)}
 .pa-doctor{font-size:13px;line-height:1.5;color:#7A4A1E;background:#FBF1E4;border-radius:12px;padding:10px 14px;margin-bottom:12px}
 .pa-note,.pa-text{font-size:13px;color:var(--bark);line-height:1.6;margin:0 0 12px}
 .pa-foot{font-size:11px;color:#9A948B;line-height:1.5;border-top:1px solid var(--line);padding-top:10px}
-.pa-retry{background:var(--tint);color:var(--tint-text);border:none;border-radius:999px;padding:9px 16px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;margin-bottom:12px}
+.pa-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.pa-actions .pa-retry{margin-bottom:0}
+.pa-newphoto{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--acc)!important;color:var(--tint-text)}
+.pa-weak{background:#FBF7F0;border-radius:12px;padding:12px 14px;margin-bottom:12px}.pa-weak .pa-note{margin-bottom:10px}.pa-weak .pa-retry{margin-bottom:0}
+.pa-thumb-empty{display:flex;align-items:center;justify-content:center;background:var(--tint);color:var(--acc);font-size:24px}
+.pa-errcode{font-size:11px;color:#9A948B;margin:0 0 10px;word-break:break-word}
+.pa-retry{display:inline-flex;align-items:center;gap:6px;background:var(--tint);color:var(--tint-text);border:none;border-radius:999px;padding:9px 16px;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -1298,25 +1303,29 @@ Reply with ONLY this JSON, nothing else:
 function renderPhotoAnalysis(state,data){
   const wrap=document.getElementById('photo-analysis-wrap');if(!wrap)return;
   const fi=lang==='fi';const img=answers.skinPhotoB64;
-  if(!img){wrap.innerHTML='';return;}
+  const newPhotoBtn=(label)=>`<label class="pa-retry pa-newphoto"><i class="ti ti-camera" aria-hidden="true"></i> ${label}<input type="file" accept="image/*" capture="user" onchange="replacePhoto(this.files[0])" hidden></label>`;
+  if(!img){
+    wrap.innerHTML=`<div class="photo-analysis pa-empty"><div class="pa-head"><div class="pa-thumb pa-thumb-empty"><i class="ti ti-camera" aria-hidden="true"></i></div><div><div class="pa-eyebrow">${fi?'Kuva-analyysi':'Photo analysis'}</div><div class="pa-title">${fi?'Haluatko tarkemman arvion?':'Want a closer look?'}</div></div></div><p class="pa-text">${fi?'Lisää meikitön kuva kasvoistasi, niin tekoäly kertoo, mitä kuvasta näkyy ja tukeeko se tulostasi. Kuvaa ei tallenneta.':'Add a makeup-free photo of your face and AI will tell you what it sees and whether it supports your result. The photo is not saved.'}</p>${newPhotoBtn(fi?'Lisää kuva':'Add a photo')}</div>`;
+    return;
+  }
   const head=`<div class="pa-head"><img class="pa-thumb" src="${img}" alt=""><div><div class="pa-eyebrow">${fi?'Kuva-analyysi':'Photo analysis'}</div><div class="pa-title">${fi?'Mitä kuvasta näkyy':'What your photo shows'}</div></div></div>`;
   const foot=`<div class="pa-foot"><i class="ti ti-info-circle" aria-hidden="true"></i> ${fi?'Tekoälyn arvio kuvasta, ei lääketieteellinen diagnoosi. Valaistus ja kamera vaikuttavat tulokseen. Kuvaa ei tallenneta.':'An AI estimate from your photo, not a medical diagnosis. Lighting and camera affect the result. The photo is not saved.'}</div>`;
   if(state==='loading'){
     wrap.innerHTML=`<div class="photo-analysis">${head}<div class="pa-loading"><span class="pa-spin"></span>${escHTML(T[lang].photo_analysing)}</div></div>`;return;
   }
   if(state==='error'){
-    wrap.innerHTML=`<div class="photo-analysis">${head}<p class="pa-text">${fi?'Kuva-analyysi ei onnistunut juuri nyt. Suosituksesi perustuvat vastauksiisi.':'The photo analysis did not work right now. Your recommendations are based on your answers.'}</p><button class="pa-retry" onclick="runPhotoAnalysis(true)"><i class="ti ti-refresh" aria-hidden="true"></i> ${fi?'Yritä uudelleen':'Try again'}</button>${foot}</div>`;return;
+    wrap.innerHTML=`<div class="photo-analysis">${head}<p class="pa-text">${fi?'Kuva-analyysi ei onnistunut juuri nyt. Suosituksesi perustuvat vastauksiisi.':'The photo analysis did not work right now. Your recommendations are based on your answers.'}</p><div class="pa-actions"><button class="pa-retry" onclick="runPhotoAnalysis(true)"><i class="ti ti-refresh" aria-hidden="true"></i> ${fi?'Yritä uudelleen':'Try again'}</button>${newPhotoBtn(fi?'Ota uusi kuva':'Take a new photo')}</div>${data&&data.detail?`<p class="pa-errcode">${fi?'Tekninen tieto':'Technical info'}: ${escHTML(data.detail)}</p>`:''}${foot}</div>`;return;
   }
   const d=data||{};
   if(d.laatu==='ei_ihoa'){
-    wrap.innerHTML=`<div class="photo-analysis">${head}<p class="pa-text">${fi?'Kuvasta ei löytynyt ihoa analysoitavaksi. Voit tehdä analyysin uudelleen toisella kuvalla.':'We could not find skin to analyse in the photo. You can retake the analysis with another photo.'}</p>${foot}</div>`;return;
+    wrap.innerHTML=`<div class="photo-analysis">${head}<p class="pa-text">${fi?'Kuvasta ei löytynyt ihoa analysoitavaksi. Ota uusi kuva kasvoistasi läheltä ja hyvässä valossa.':'We could not find skin to analyse in the photo. Take a new close-up photo of your face in good light.'}</p>${newPhotoBtn(fi?'Ota uusi kuva':'Take a new photo')}${foot}</div>`;return;
   }
   const matchTxt={vahvistaa:fi?'Kuva tukee kyselyn tulosta':'Photo supports your result',osittain:fi?'Kuva tukee tulosta osittain':'Photo partly supports your result',poikkeaa:fi?'Kuva viittaa hieman eri suuntaan':'Photo points a little differently'}[d.vastaavuus]||'';
   const matchIc={vahvistaa:'circle-check',osittain:'adjustments',poikkeaa:'arrows-diff'}[d.vastaavuus]||'info-circle';
   const obs=(d.havainnot||[]).slice(0,4).map(o=>`<li><strong>${escHTML(o.otsikko)}</strong>${o.kuvaus?' — '+escHTML(o.kuvaus):''}</li>`).join('');
   const tips=(d.vinkit||[]).slice(0,3).map(t=>`<li>${escHTML(t)}</li>`).join('');
   wrap.innerHTML=`<div class="photo-analysis">${head}
-    ${d.laatu==='heikko'?`<p class="pa-note">${fi?'Kuva on hieman epäselvä tai tumma, joten arvio on suuntaa-antava.':'The photo is a little unclear or dark, so this is a rough estimate.'}</p>`:''}
+    ${d.laatu==='heikko'?`<div class="pa-weak"><p class="pa-note">${fi?'Kuva on hieman epäselvä tai tumma, joten arvio on suuntaa-antava. Tarkempi tulos saadaan kuvalla, joka on otettu päivänvalossa ikkunaa kohti, ilman salamaa ja suodattimia.':'The photo is a little unclear or dark, so this is a rough estimate. For a better result, take the photo in daylight facing a window, without flash or filters.'}</p>${newPhotoBtn(fi?'Ota uusi kuva':'Take a new photo')}</div>`:''}
     ${obs?`<ul class="pa-list">${obs}</ul>`:''}
     ${matchTxt?`<div class="pa-match"><i class="ti ti-${matchIc}" aria-hidden="true"></i><div><strong>${matchTxt}</strong>${d.vastaavuus_teksti?'<br>'+escHTML(d.vastaavuus_teksti):''}</div></div>`:''}
     ${tips?`<div class="pa-sub">${fi?'Vinkit sinulle':'Tips for you'}</div><ul class="pa-tips">${tips}</ul>`:''}
@@ -1336,14 +1345,23 @@ async function runPhotoAnalysis(force){
       body:JSON.stringify({system:photoSystemPrompt(lang==='fi',pk),messages:[{role:'user',content:[
         {type:'image',source:{type:'base64',media_type:m[1],data:m[2]}},
         {type:'text',text:lang==='fi'?'Analysoi ihoni tästä kuvasta ohjeiden mukaan.':'Analyse my skin from this photo as instructed.'}]}]})});
-    const d=await r.json();
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){ throw new Error(r.status+(d.error?' '+d.error:'')+(d.message?' – '+d.message:'')); }
     const txt=(d.content||[]).map(c=>c.text||'').join('');
     const data=extractJSON(txt);
-    if(!r.ok||!data) throw new Error('bad response');
+    if(!data) throw new Error('vastaus ei ollut odotetussa muodossa');
     if(currentPK!==pk||answers.skinPhotoB64!==img) return; // käyttäjä aloitti alusta
     window._photoAnalysis={key,data};
     renderPhotoAnalysis('done',data);
-  }catch(e){ if(answers.skinPhotoB64===img) renderPhotoAnalysis('error'); }
+  }catch(e){ console.warn('Kuva-analyysi epäonnistui:',e); if(answers.skinPhotoB64===img) renderPhotoAnalysis('error',{detail:String(e&&e.message||e).slice(0,160)}); }
+}
+async function replacePhoto(file){
+  if(!file||!file.type||!file.type.startsWith('image/')) return;
+  try{ answers.skinPhotoB64=await shrinkPhoto(await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file);})); }
+  catch(e){ alert(lang==='fi'?'Kuvaa ei voitu avata. Kokeile JPG- tai PNG-kuvaa.':'Could not open the image. Try a JPG or PNG.'); return; }
+  window._photoAnalysis=null;
+  if(window._glowContext) window._glowContext.skinPhotoB64=answers.skinPhotoB64;
+  runPhotoAnalysis(true);
 }
 function photoAnalysisSummary(){
   const pa=window._photoAnalysis&&window._photoAnalysis.data;if(!pa)return '';
