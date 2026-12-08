@@ -1,0 +1,13 @@
+# Netlify lukee tämän tiedoston, kun sivuston base directory on repon juuri.
+# Sivusto ja tekoälyfunktio ovat skinzy-site-kansiossa.
+[build]
+  publish = "skinzy-site"
+  functions = "skinzy-site/netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

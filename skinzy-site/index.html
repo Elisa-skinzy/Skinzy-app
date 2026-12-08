@@ -1346,7 +1346,7 @@ async function runPhotoAnalysis(force){
         {type:'image',source:{type:'base64',media_type:m[1],data:m[2]}},
         {type:'text',text:lang==='fi'?'Analysoi ihoni tästä kuvasta ohjeiden mukaan.':'Analyse my skin from this photo as instructed.'}]}]})});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){ throw new Error(r.status+(d.error?' '+d.error:'')+(d.message?' – '+d.message:'')); }
+    if(!r.ok){ throw new Error(r.status+(d.error?' '+d.error:(r.status===404?' – palvelinfunktiota ei löytynyt':''))+(d.message?' – '+d.message:'')); }
     const txt=(d.content||[]).map(c=>c.text||'').join('');
     const data=extractJSON(txt);
     if(!data) throw new Error('vastaus ei ollut odotetussa muodossa');
