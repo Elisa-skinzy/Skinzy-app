@@ -388,6 +388,8 @@ body{background:var(--cream)}
 .btn-start:hover,.btn-next-section:hover,.email-btn:hover:not(:disabled){background:#45423F!important}
 .skin-dots{display:flex;gap:6px;justify-content:center;margin:0 0 22px}
 .skin-dots span{width:10px;height:10px;border-radius:50%}
+/* kielivalitsin ei jää sisällön päälle puhelimella */
+@media(max-width:700px){#lang-wrap{position:absolute!important;top:14px!important;right:14px!important}#results{padding-top:40px}}
 /* 1. kompakti logo kyselyn aikana */
 .quiz-header{margin-bottom:18px}
 .quiz-logo{width:92px;opacity:1}
@@ -460,7 +462,7 @@ body{background:var(--cream)}
 <canvas id="glow-canvas"></canvas>
 
 <!-- LANG TOGGLE — always visible -->
-<div style="position:fixed;top:18px;right:20px;z-index:999">
+<div id="lang-wrap" style="position:fixed;top:18px;right:20px;z-index:999">
   <div class="lang-toggle">
     <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
 <button class="lang-btn active" id="btn-fi" onclick="setLang('fi')">FI</button>
@@ -480,7 +482,7 @@ body{background:var(--cream)}
       <div class="hero-step"><div class="hero-step-num">3</div><span id="hs3">Your routine</span></div>
     </div>
     <button class="btn-start" onclick="startQuiz()" id="btn-start-el">Begin My Analysis →</button>
-    <div class="hero-disclaimer" id="intro-disclaimer">Recommendations are developed in collaboration with certified cosmetologists and skin care professionals.</div>
+    <div class="hero-disclaimer" id="intro-disclaimer">Recommendations are created by a trained skincare professional.</div>
   </div>
 </div>
 
@@ -608,7 +610,7 @@ const T={
     s1:"Your skin type",s2:"Your preferences",s3:"See products",
     intro_p:"Answer two sets of quick questions: first about your skin, then about what you're looking for. We'll build your perfect personalized routine.",
     btn_start:"Begin My Analysis →",btn_continue:"Continue →",btn_back_lbl:"Back",
-    intro_disclaimer:"Recommendations are developed in collaboration with certified cosmetologists and skin care professionals.",
+    intro_disclaimer:"Recommendations are created by a trained skincare professional.",
     lbl_profile:"Your Skin Profile",lbl_routine_title:"Your Recommended Routine",
     lbl_apply_order:"Products are listed in the correct order of application.",
     lbl_curated:"Curated for your exact skin profile",btn_retake:"↺ Retake the Analysis",
@@ -656,7 +658,7 @@ const T={
     s1:"Ihotyyppisi",s2:"Toiveesi",s3:"Katso tuotteet",
     intro_p:"Vastaa kahteen lyhyeen kysymysosioon: ensin ihostasi, sitten toiveistasi. Rakennamme sinulle täydellisen, yksilöllisen hoitorutiinin.",
     btn_start:"Aloita analyysi →",btn_continue:"Jatka →",btn_back_lbl:"Takaisin",
-    intro_disclaimer:"Suositukset on laadittu yhteistyössä kosmetologien ja ihonhoitoalan ammattilaisten kanssa.",
+    intro_disclaimer:"Suositukset on laatinut ihonhoitoon koulutettu ammattilainen.",
     lbl_profile:"Ihoprofiilisi",lbl_routine_title:"Suositeltu hoitorutiini",
     lbl_apply_order:"Tuotteet on listattu oikeassa käyttöjärjestyksessä.",
     lbl_curated:"Räätälöity juuri sinun ihotyypillesi",btn_retake:"↺ Tee analyysi uudelleen",
