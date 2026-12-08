@@ -1648,169 +1648,150 @@ window._copyLink=function(){navigator.clipboard.writeText(url).then(()=>alert(fi
 
   document.body.appendChild(overlay);
 }
+const SKIN_THEME={
+  oily_acne:{acc:'#5E8F6C',tint:'#E2EDE4',text:'#2F5A3B',icon:'droplet'},
+  dry_aging:{acc:'#5F82A6',tint:'#E1E9F2',text:'#2F4D6C',icon:'leaf'},
+  sensitive_reactive:{acc:'#C07A8E',tint:'#F5E3E8',text:'#83404F',icon:'flower'},
+  combination_normal:{acc:'#8C7FB5',tint:'#ECE8F5',text:'#4E3F7A',icon:'yin-yang'}
+};
+const _skinLogo=new Image();_skinLogo.src='skinzy-logo.png';
+function tablerGlyph(name){
+  const el=document.createElement('i');el.className='ti ti-'+name;el.style.cssText='position:absolute;left:-9999px';
+  document.body.appendChild(el);const c=getComputedStyle(el,'::before').content;el.remove();
+  return c&&c!=='none'?c.replace(/^["']|["']$/g,''):'';
+}
+// Hienovaraiset viivapiirros-symbolit jakokorttiin (viewBox 200x200)
+const SKIN_SYMBOLS={
+  // pisara, sisäheijastus ja kaksi pientä pisaraa
+  oily_acne:[
+    'M100 28 C112 52 146 92 146 124 C146 151 125 170 100 170 C75 170 54 151 54 124 C54 92 88 52 100 28 Z',
+    'M74 128 C75 143 85 154 99 157',
+    'M150 46 C154 54 159 60 159 66 C159 71 155 74 150 74 C145 74 141 71 141 66 C141 60 146 54 150 46 Z',
+    'M165 88 C167 92 170 95 170 98 C170 101 168 103 165 103 C162 103 160 101 160 98 C160 95 163 92 165 88 Z'],
+  // hento oksa: kaartuva varsi ja vuorottelevat lehdet
+  dry_aging:[
+    'M92 178 C96 140 100 100 118 30',
+    'M96 150 C80 146 64 132 58 112 C76 114 92 128 96 150 Z','M96 150 C84 138 72 126 60 114',
+    'M100 120 C118 114 134 98 138 78 C120 82 104 98 100 120 Z','M100 120 C112 106 124 92 136 80',
+    'M106 92 C90 88 76 74 72 56 C88 60 102 74 106 92 Z','M106 92 C94 80 84 68 74 58',
+    'M113 62 C126 56 136 44 138 30 C125 34 115 46 113 62 Z'],
+  // kukka: viisi pitkää terälehteä ja keskusta
+  sensitive_reactive:[
+    'M100 92 C78 78 78 46 100 30 C122 46 122 78 100 92 Z',
+    'M100 92 C78 78 78 46 100 30 C122 46 122 78 100 92 Z',
+    'M100 92 C78 78 78 46 100 30 C122 46 122 78 100 92 Z',
+    'M100 92 C78 78 78 46 100 30 C122 46 122 78 100 92 Z',
+    'M100 92 C78 78 78 46 100 30 C122 46 122 78 100 92 Z'],
+  // tasapaino: kaksi limittäistä ympyrää ja piste leikkauksessa
+  combination_normal:['M126 100 m-40 0 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0','M74 100 m-40 0 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0']
+};
+function drawSkinSymbol(ctx,pk,cx,cy,size,color){
+  const sc=size/200;ctx.save();ctx.translate(cx-size/2,cy-size/2);ctx.scale(sc,sc);
+  ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';
+  const paths=SKIN_SYMBOLS[pk]||[];
+  if(pk==='sensitive_reactive'){
+    paths.forEach((d,i)=>{ctx.save();ctx.translate(100,100);ctx.rotate(i*2*Math.PI/5);ctx.translate(-100,-100);ctx.stroke(new Path2D(d));ctx.restore();});
+    ctx.fillStyle=color;ctx.beginPath();ctx.arc(100,100,4,0,Math.PI*2);ctx.fill();
+  } else {
+    paths.forEach(d=>ctx.stroke(new Path2D(d)));
+    if(pk==='combination_normal'){ctx.fillStyle=color;ctx.beginPath();ctx.arc(100,100,4,0,Math.PI*2);ctx.fill();}
+  }
+  ctx.restore();
+}
+function drawSunMoon(ctx,kind,cx,cy,r,color){
+  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.lineCap='round';
+  if(kind==='sun'){ctx.beginPath();ctx.arc(cx,cy,r*0.42,0,Math.PI*2);ctx.stroke();
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r*0.68,cy+Math.sin(a)*r*0.68);ctx.lineTo(cx+Math.cos(a)*r*0.92,cy+Math.sin(a)*r*0.92);ctx.stroke();}}
+  else{const k=r*1.7/24;ctx.translate(cx-12*k,cy-12*k);ctx.scale(k,k);ctx.lineWidth=2.4/k;
+    ctx.stroke(new Path2D('M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z'));}
+  ctx.restore();
+}
+// Tabler-fontti latautuu osissa: esiladataan jakokortin ikonit, jotta canvas voi piirtää ne.
+function preloadShareIcons(){
+  if(!document.fonts||!document.fonts.load) return;
+  const names=['droplet','leaf','flower','yin-yang','sun','moon'];
+  const txt=names.map(tablerGlyph).join('');
+  if(txt) document.fonts.load('40px tabler-icons',txt).catch(()=>{});
+}
+window.addEventListener('load',()=>setTimeout(preloadShareIcons,300));
+function glyphReady(g){try{return !!g&&document.fonts.check('40px tabler-icons',g);}catch(e){return !!g;}}
 function buildPersonaCanvas(pk){
   const fi=lang==='fi';
+  const th=SKIN_THEME[pk]||SKIN_THEME.combination_normal;
   const p=PERSONAS[pk];
   const name=fi?p.fi.name:p.en.name;
   const desc=fi?p.fi.desc:p.en.desc;
-  const emoji=p.emoji;
   const ctx2=window._glowContext||{};
-  const budget=ctx2.budget||'luxury';
-  const season=ctx2.season||'';
-  const depth=ctx2.depth||'full';
-
-  const skinTypeNames={oily_acne:'Rasvainen & akneherkkyys',dry_aging:'Kuiva & nestehukkainen',combination_normal:'Sekaiho & tasapainoinen',sensitive_reactive:'Herkkä & reaktiivinen'};
-  const skinTypeNamesEN={oily_acne:'Oily & Acne-Prone',dry_aging:'Dry & Dehydrated',combination_normal:'Combination & Balanced',sensitive_reactive:'Sensitive & Reactive'};
-  const skinType=fi?(skinTypeNames[pk]||pk):(skinTypeNamesEN[pk]||pk);
-  const budgetMapFI={low:'Edullinen',mid:'Keskiluokka',high:'Premium',luxury:'Luksus'};
-  const budgetMapEN={low:'Budget',mid:'Mid-range',high:'Premium',luxury:'Luxury'};
-  const budgetLabel=fi?(budgetMapFI[budget]||''):(budgetMapEN[budget]||'');
-  const seasonFI={spring:'Kevät',summer:'Kesä',autumn:'Syksy',winter:'Talvi'};
-  const seasonEN={spring:'Spring',summer:'Summer',autumn:'Autumn',winter:'Winter'};
-  const seasonLabel=fi?(seasonFI[season]||season):(seasonEN[season]||season);
-  const depthLabel=fi?(depth==='full'?'Täysi rutiini':'Perusrutiini'):(depth==='full'?'Full routine':'Basic routine');
-
+  const budget=ctx2.budget||answers.budget||'luxury';
+  const depth=ctx2.depth||depth||'full';
+  const skinTypeNames={oily_acne:'Rasvainen & akneherkkä',dry_aging:'Kuiva & nestehukkainen',combination_normal:'Sekaiho & tasapainoinen',sensitive_reactive:'Herkkä & reaktiivinen'};
+  const skinTypeNamesEN={oily_acne:'Oily & acne-prone',dry_aging:'Dry & dehydrated',combination_normal:'Combination & balanced',sensitive_reactive:'Sensitive & reactive'};
+  const skinType=fi?skinTypeNames[pk]:skinTypeNamesEN[pk];
+  const tags=(fi?PROFILES[pk].tgsF:PROFILES[pk].tgsE).slice(0,4);
   const prods=PRODS[pk]&&PRODS[pk][depth]?PRODS[pk][depth]:[];
-  const amProds=[],pmProds=[];
-  prods.forEach(function(pr){
-    const ex=filterByBudget(pr.ex,budget);
-    const catFI=pr.cF||pr.cat||'';
-    const catEN=pr.cE||pr.cat||'';
-    const cat=fi?catFI:catEN;
-    if(pr.am) amProds.push(cat);
-    if(pr.pm) pmProds.push(cat);
-  });
+  const am=[],pm=[];
+  prods.forEach(pr=>{const c=(fi?pr.cF:pr.cE)||'';const n=(fi?pr.nF:pr.nE)||c;if(pr.am)am.push(n);if(pr.pm)pm.push(n);});
 
-  const W=1080,H=1920;
-  const canvas=document.createElement('canvas');
-  canvas.width=W; canvas.height=H;
+  const W=1080,H=1920,deep='#2A2928',bark='#6E6A64',bg='#F4EFE7';
+  const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
   const ctx=canvas.getContext('2d');
+  const serif="'Cormorant Garamond',Georgia,serif",sans="'DM Sans',Arial,sans-serif";
+  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();};
+  const wrap=(txt,maxW)=>{const out=[];let line='';txt.split(' ').forEach(w=>{const t=line?line+' '+w:w;if(ctx.measureText(t).width>maxW&&line){out.push(line);line=w;}else line=t;});if(line)out.push(line);return out;};
 
-  const heroH=760;
-  const heroGrad=ctx.createLinearGradient(0,0,W,heroH);
-  heroGrad.addColorStop(0,'#1c1b1a');
-  heroGrad.addColorStop(0.6,'#2f2d2b');
-  heroGrad.addColorStop(1,'#3a3836');
-  ctx.fillStyle=heroGrad;
-  ctx.fillRect(0,0,W,heroH);
+  // tausta
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(W/2,560,40,W/2,560,620);g.addColorStop(0,th.tint);g.addColorStop(1,'rgba(244,239,231,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,1200);
 
-  ctx.strokeStyle='rgba(163,157,147,.12)';ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(W/2,320,280,0,Math.PI*2);ctx.stroke();
-  ctx.strokeStyle='rgba(163,157,147,.07)';
-  ctx.beginPath();ctx.arc(W/2,320,210,0,Math.PI*2);ctx.stroke();
+  // logo
+  if(_skinLogo.complete&&_skinLogo.naturalWidth){const lw=150,lh=lw*_skinLogo.naturalHeight/_skinLogo.naturalWidth;ctx.drawImage(_skinLogo,W/2-lw/2,70,lw,lh);}
+  else{ctx.fillStyle=deep;ctx.font='italic 400 64px '+serif;ctx.textAlign='center';ctx.fillText('Skinzy',W/2,140);}
 
-  ctx.fillStyle='rgba(163,157,147,.4)';
-  ctx.font='italic 36px Georgia,serif';
-  ctx.textAlign='left';
-  ctx.fillText('Skinzy',60,80);
+  // ympyrä ja ikoni
+  const cy=420;
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(W/2,cy,160,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=th.acc;ctx.globalAlpha=.55;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(W/2,cy,160,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+  ctx.strokeStyle=th.acc;ctx.globalAlpha=.18;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(W/2,cy,205,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;
+  drawSkinSymbol(ctx,pk,W/2,cy,230,th.acc);
 
-  ctx.font='200px serif';
-  ctx.textAlign='center';
-  ctx.fillText(emoji,W/2,420);
+  // nimi
+  ctx.fillStyle=th.text;ctx.font='500 28px '+sans;ctx.textAlign='center';
+  ctx.letterSpacing='6px';ctx.fillText(fi?'IHOPERSOONANI':'MY SKIN PERSONA',W/2,700);ctx.letterSpacing='0px';
+  let ns=118;ctx.font='italic 400 '+ns+'px '+serif;
+  while(ctx.measureText(name).width>W-140&&ns>60){ns-=4;ctx.font='italic 400 '+ns+'px '+serif;}
+  ctx.fillStyle=deep;ctx.fillText(name,W/2,815);
+  ctx.fillStyle=th.acc;ctx.font='400 46px '+serif;ctx.fillText(skinType,W/2,880);
 
-  ctx.fillStyle='rgba(163,157,147,.55)';
-  ctx.font='500 30px sans-serif';
-  ctx.textAlign='center';
-  ctx.fillText(fi?'IHOPERSOONASI':'YOUR SKIN PERSONA',W/2,540);
+  // kuvaus
+  ctx.fillStyle=bark;ctx.font='400 32px '+sans;
+  let y=955;wrap(desc,W-200).slice(0,4).forEach(l=>{ctx.fillText(l,W/2,y);y+=46;});
 
-  ctx.textAlign='center';
-  let nameSize=92;
-  ctx.font='italic 700 '+nameSize+'px Georgia,serif';
-  while(ctx.measureText(name).width>W-120 && nameSize>48){
-    nameSize-=4;
-    ctx.font='italic 700 '+nameSize+'px Georgia,serif';
-  }
-  ctx.fillStyle='#a39d93';
-  ctx.fillText(name,W/2,640);
+  // tagit
+  ctx.font='500 26px '+sans;y+=26;
+  const pads=28,gap=14,ph=56;const rows=[[]];let rw=0;
+  tags.forEach(t=>{const w=ctx.measureText(t).width+pads*2;if(rw+w>W-160&&rows[rows.length-1].length){rows.push([]);rw=0;}rows[rows.length-1].push([t,w]);rw+=w+gap;});
+  rows.forEach(r=>{const tot=r.reduce((a,[,w])=>a+w,0)+gap*(r.length-1);let x=W/2-tot/2;
+    r.forEach(([t,w])=>{ctx.fillStyle=th.tint;rr(x,y,w,ph,ph/2);ctx.fill();ctx.fillStyle=th.text;ctx.textAlign='center';ctx.fillText(t,x+w/2,y+37);x+=w+gap;});y+=ph+gap;});
 
-  ctx.fillStyle='#ebe5dd';
-  ctx.beginPath();
-  ctx.ellipse(W/2,heroH+10,W*0.65,80,0,Math.PI,0);
-  ctx.fill();
-  ctx.fillRect(0,heroH+10,W,H-heroH);
+  // rutiinit
+  y+=30;const cw=(W-80*2-30)/2,chTop=y;
+  const col=(x,title,list,glyphName)=>{
+    const n=Math.min(list.length,6),h=Math.min(1720-chTop,150+n*56);
+    ctx.fillStyle='#fff';rr(x,chTop,cw,h,28);ctx.fill();
+    ctx.fillStyle=th.acc;rr(x,chTop,cw,8,4);ctx.fill();
+    ctx.textAlign='left';drawSunMoon(ctx,glyphName,x+56,chTop+64,24,th.acc);
+    ctx.fillStyle=deep;ctx.font='400 44px '+serif;ctx.fillText(title,x+92,chTop+78);
+    ctx.font='400 26px '+sans;let ly=chTop+136;
+    list.slice(0,6).forEach((t,i)=>{ctx.fillStyle=th.acc;ctx.fillText(String(i+1),x+36,ly);ctx.fillStyle=bark;
+      let tt=t;while(ctx.measureText(tt).width>cw-96&&tt.length>4)tt=tt.slice(0,-2);if(tt!==t)tt=tt.trim()+'…';ctx.fillText(tt,x+72,ly);ly+=56;});
+  };
+  col(80,fi?'Aamu':'Morning',am,'sun');col(80+cw+30,fi?'Ilta':'Evening',pm,'moon');
 
-  ctx.fillStyle='rgba(30,29,28,.55)';
-  ctx.font='italic 34px Georgia,serif';
-  ctx.textAlign='center';
-  const descWords=desc.split(' ');
-  let line='',qy=heroH+130,qLines=[];
-  descWords.forEach(w=>{
-    const test=line+w+' ';
-    ctx.font='italic 34px Georgia,serif';
-    if(ctx.measureText(test).width>W-160&&line!==''){qLines.push(line.trim());line=w+' ';}
-    else line=test;
-  });
-  qLines.push(line.trim());
-  qLines.forEach(function(l){ctx.fillText(l,W/2,qy);qy+=52;});
-
-  const badges=[skinType,depthLabel,budgetLabel,seasonLabel].filter(Boolean);
-  const badgeY=qy+40;
-  ctx.font='500 28px sans-serif';
-  const badgePadX=32,badgeGap=16,badgeH=56;
-  let bRow1=[],bRow2=[],rowW=0;
-  badges.forEach(function(b){
-    const bw=ctx.measureText(b).width+badgePadX*2;
-    if(rowW+bw+badgeGap>W-120&&bRow1.length>0){bRow2.push({t:b,w:bw});}
-    else{bRow1.push({t:b,w:bw});rowW+=bw+badgeGap;}
-  });
-  function drawBadgeRow(row,y){
-    const totalW=row.reduce(function(s,b){return s+b.w;},0)+(row.length-1)*badgeGap;
-    let x=(W-totalW)/2;
-    row.forEach(function(b){
-      ctx.fillStyle='#242321';
-      roundRect(ctx,x,y,b.w,badgeH,28);ctx.fill();
-      ctx.fillStyle='#a39d93';
-      ctx.font='500 28px sans-serif';
-      ctx.textAlign='center';
-      ctx.fillText(b.t,x+b.w/2,y+badgeH/2+10);
-      x+=b.w+badgeGap;
-    });
-  }
-  drawBadgeRow(bRow1,badgeY);
-  if(bRow2.length>0) drawBadgeRow(bRow2,badgeY+badgeH+badgeGap);
-
-  const divY=badgeY+(bRow2.length>0?badgeH*2+badgeGap+40:badgeH+40);
-  ctx.strokeStyle='rgba(75,73,70,.2)';ctx.lineWidth=1.5;
-  ctx.beginPath();ctx.moveTo(60,divY);ctx.lineTo(W-60,divY);ctx.stroke();
-
-  const colY=divY+50;
-  const colW=(W-180)/2;
-  const col1x=60,col2x=col1x+colW+60;
-
-  function drawRoutineCol(x,y,label,items){
-    ctx.fillStyle='rgba(255,255,255,.55)';
-    const cardH=80+items.length*56+40;
-    roundRect(ctx,x,y,colW,cardH,24);ctx.fill();
-    ctx.fillStyle='rgba(75,73,70,.65)';
-    ctx.font='500 28px sans-serif';
-    ctx.textAlign='left';
-    ctx.fillText(label,x+28,y+52);
-    ctx.fillStyle='rgba(30,29,28,.7)';
-    ctx.font='400 26px sans-serif';
-    items.forEach(function(item,i){ctx.fillText('· '+item,x+28,y+100+i*56);});
-  }
-
-  drawRoutineCol(col1x,colY,fi?'☀️ AAMU':'☀️ MORNING',amProds);
-  drawRoutineCol(col2x,colY,fi?'🌙 ILTA':'🌙 EVENING',pmProds);
-
-  const barY=H-100;
-  const barGrad=ctx.createLinearGradient(0,barY,W,H);
-  barGrad.addColorStop(0,'#1c1b1a');
-  barGrad.addColorStop(1,'#2f2d2b');
-  ctx.fillStyle=barGrad;
-  ctx.fillRect(0,barY,W,100);
-  ctx.fillStyle='rgba(163,157,147,.45)';
-  ctx.font='italic 32px Georgia,serif';
-  ctx.textAlign='center';
-  ctx.fillText('skinzy.netlify.app',W/2,barY+60);
-
-  function roundRect(c,x,y,w,h,r){
-    c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
-    c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
-    c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
-    c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
-  }
-
+  // alatunniste
+  ctx.fillStyle=deep;rr(W/2-330,1766,660,92,46);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='500 30px '+sans;
+  ctx.fillText((fi?'Tee oma analyysisi · ':'Get yours · ')+'skinzy.netlify.app',W/2,1822);
   return canvas;
 }
 
