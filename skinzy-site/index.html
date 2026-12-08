@@ -383,6 +383,12 @@ body[data-skin=sensitive_reactive]{--acc:#C07A8E;--tint:#F5E3E8;--tint-text:#834
 body[data-skin=combination_normal]{--acc:#8C7FB5;--tint:#ECE8F5;--tint-text:#4E3F7A;--rose:#8C7FB5;--gold:#8C7FB5;--blush:#DDD7EE}
 body{background:var(--cream)}
 .hero{background:linear-gradient(170deg,#FAF7F2 0%,#F3EDE4 55%,#EDE5D9 100%)}
+.hero-logo{width:200px}
+/* etusivu: ei leikkaudu matalilla näytöillä, vaan keskittyy turvallisesti ja vierittyy tarvittaessa */
+.hero{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.hero-inner{margin:auto 0;padding-top:56px;padding-bottom:28px}
+@media(max-width:480px){.hero-tagline{font-size:40px}.hero-logo{width:140px;margin-bottom:16px}.hero-sub{margin-bottom:18px}}
+@media(max-height:700px) and (max-width:480px){.hero-logo{width:118px}.hero-tagline{font-size:34px;margin-bottom:10px}.skin-dots{margin-bottom:14px}.hero-steps{margin-bottom:20px}}
 .hero-tagline strong,.hero-tagline em{color:var(--deep)}
 .btn-start,.btn-next-section,.email-btn{background:var(--deep)!important;color:#fff!important;box-shadow:none!important}
 .btn-start:hover,.btn-next-section:hover,.email-btn:hover:not(:disabled){background:#45423F!important}
