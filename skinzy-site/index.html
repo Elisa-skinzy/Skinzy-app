@@ -470,7 +470,7 @@ body{background:var(--cream)}
 <!-- HERO -->
 <div id="hero" class="hero">
   <div class="hero-inner">
-<img class="hero-logo" src="skinzy-logo.png" alt="Skinzy logo">
+<img class="hero-logo" src="skinzy-logo.svg" alt="Skinzy logo">
     <h1 class="hero-tagline"><span id="htl1">Your skin,</span><br><strong id="htl2">finally understood.</strong></h1>
     <p class="hero-sub" id="hero-sub">Answer two sets of quick questions: first about your skin, then about what you're looking for. We'll build your perfect personalized routine.</p>
     <div class="skin-dots" aria-hidden="true"><span style="background:#5E8F6C"></span><span style="background:#5F82A6"></span><span style="background:#C07A8E"></span><span style="background:#8C7FB5"></span></div>
@@ -488,7 +488,7 @@ body{background:var(--cream)}
 
   <!-- Quiz header (compact logo shown during quiz) -->
   <div class="quiz-header" id="quiz-header">
-<img class="quiz-logo" src="skinzy-logo.png" alt="Skinzy logo">
+<img class="quiz-logo" src="skinzy-logo.svg" alt="Skinzy logo">
   </div>
 
   <!-- Hidden intro div kept for JS compat -->
@@ -1654,7 +1654,7 @@ const SKIN_THEME={
   sensitive_reactive:{acc:'#C07A8E',tint:'#F5E3E8',text:'#83404F',icon:'flower'},
   combination_normal:{acc:'#8C7FB5',tint:'#ECE8F5',text:'#4E3F7A',icon:'yin-yang'}
 };
-const _skinLogo=new Image();_skinLogo.src='skinzy-logo.png';
+const _skinLogo=new Image();_skinLogo.src='skinzy-logo.svg';
 function tablerGlyph(name){
   const el=document.createElement('i');el.className='ti ti-'+name;el.style.cssText='position:absolute;left:-9999px';
   document.body.appendChild(el);const c=getComputedStyle(el,'::before').content;el.remove();
